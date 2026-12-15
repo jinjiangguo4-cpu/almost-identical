@@ -1,77 +1,59 @@
-// Almost Identical — boot and main loop.
-// The clock ticks here; everything else reacts to input. A debug handle
-// (window.__almostIdentical) exposes the live state so the game can be
-// play-tested with real clicks in a headless browser.
-import { VIEW_W, VIEW_H } from './config.js';
-import { newGame, tickClock, sceneOf } from './state.js';
+// Almost Identical — entry point.
+// Wires state, rendering, input and audio into one animation loop,
+// and exposes a small debug hook so playtests can click honestly.
+
+import { newState, tick, SCENES, startScene } from './state.js';
 import { draw } from './render.js';
-import { attachInput } from './input.js';
-import { applyShot } from './shots.js';
-import { soundTick, soundCleared, soundFailed, stopMusic } from './audio.js';
+import { attachInput, pressButton } from './input.js';
+import { applyShot, shotFromUrl } from './shots.js';
 
 const canvas = document.getElementById('game');
-canvas.width = VIEW_W;
-canvas.height = VIEW_H;
 const ctx = canvas.getContext('2d');
+const state = newState();
 
-const game = newGame();
-const params = new URLSearchParams(location.search);
-applyShot(game, params, performance.now());
+applyShot(state, shotFromUrl());
+attachInput(canvas, state);
 
-const hooks = {
-  onCleared() {
-    game.clearedAt = performance.now();
-    soundCleared(game.result?.stars || 1);
-    stopMusic();
-  },
-  onFailed() {
-    soundFailed();
-    stopMusic();
-  },
-  onScreenChange() {},
-};
-
-attachInput(canvas, game, hooks);
-
-// Losing the tab mid-hunt pauses the clock instead of eating it.
+// Stepping away mid-hunt should not cost the scene.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && game.screen === 'playing') game.screen = 'paused';
+  if (document.hidden && state.screen === 'play' && !state.frozen) {
+    state.paused = true;
+  }
 });
 
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  const event = tickClock(game, dt, now);
-  if (event === 'tick') soundTick();
-  if (event === 'timeout') hooks.onFailed();
-  // Retire old particles and marks so the lists stay short.
-  game.sparks = game.sparks.filter((s) => now - s.at < 900);
-  game.marks = game.marks.filter((m) => now - m.at < 900);
-  game.pops = game.pops.filter((p) => now - p.at < 1500);
-  draw(ctx, game, now);
+  tick(state, dt);
+  draw(ctx, state);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// Play-test handle: read-only views of the live game.
-window.__almostIdentical = {
-  game,
-  state() {
-    return {
-      screen: game.screen,
-      levelIndex: game.levelIndex,
-      found: [...game.found],
-      remaining: sceneOf(game).diffs.length - game.found.size,
-      secondsLeft: Math.round(game.secondsLeft * 10) / 10,
-      score: game.score,
-      mistakes: game.mistakes,
-      hintsLeft: game.hintsLeft,
-      streak: game.streak,
-      lens: game.lens,
-      hintIndex: game.hint ? game.hint.index : -1,
-      result: game.result,
-      diffs: sceneOf(game).diffs.map((d) => ({ x: d.x, y: d.y, r: d.r, label: d.label })),
-    };
-  },
+// Playtest hook: read-only views plus the same actions a player has.
+window.__game = {
+  state,
+  scenes: SCENES.map((s) => ({
+    id: s.id,
+    title: s.title,
+    seconds: s.seconds,
+    diffs: s.diffs.map((d) => ({ x: d.x, y: d.y, r: d.r, label: d.label })),
+  })),
+  start: (index) => startScene(state, index),
+  press: (id) => pressButton(state, id),
+  summary: () => ({
+    screen: state.screen,
+    sceneIndex: state.sceneIndex,
+    found: [...state.found],
+    timeLeft: state.timeLeft,
+    score: state.score,
+    mistakes: state.mistakes,
+    hintsLeft: state.hintsLeft,
+    hintIndex: state.hintIndex,
+    paused: state.paused,
+    lensOn: state.lensOn,
+    summary: state.summary,
+    progress: state.progress,
+  }),
 };

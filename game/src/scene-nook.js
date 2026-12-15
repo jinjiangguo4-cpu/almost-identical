@@ -1,284 +1,231 @@
-// Scene 1 — The Reading Nook. Five differences, all fair-sized:
-// a clock telling another time, one book changing colour, the cat losing
-// its ginger patch, a flower gone from the sill plant, and the sun
-// missing from the little seascape on the wall.
-import { grad, fillRR, circ, ell, poly, line, shadow, speckle, leaf, flower, bookRow } from './art.js';
+// Scene 1 — The Reading Nook (5 differences).
+// Painted twice: variant 0 is the original, variant 1 the twin.
+// Each `if (twin)` below is one quiet change, listed in DIFFS.
 
-export const nook = {
-  id: 'nook',
-  diffs: [
-    { x: 302, y: 92, r: 40, label: 'The wall clock tells a different time' },
-    { x: 499, y: 203, r: 25, label: 'One book on the middle shelf changed colour' },
-    { x: 318, y: 456, r: 27, label: 'The cat lost its ginger patch' },
-    { x: 170, y: 212, r: 24, label: 'The sill plant lost its flower' },
-    { x: 336, y: 172, r: 23, label: 'The sun is missing from the seascape' },
-  ],
-  draw(ctx, variant, t) {
-    // Wall and floor.
-    grad(ctx, 0, 0, 604, 440, '#f6e3c2', '#eed3a8');
-    speckle(ctx, 0, 0, 604, 330, 130, 'rgba(190,140,80,0.16)', 11, 2.6);
-    ctx.fillStyle = '#e2c491';
-    ctx.fillRect(0, 330, 604, 10);
-    grad(ctx, 0, 340, 604, 100, '#e8cf9f', '#dfc08a');
-    grad(ctx, 0, 440, 604, 104, '#b07a4a', '#8f5f36');
-    for (let i = 0; i < 7; i++) line(ctx, 0, 455 + i * 15, 604, 455 + i * 15, 'rgba(90,55,25,0.35)', 2);
-    for (let i = 0; i < 9; i++) line(ctx, 40 + i * 70, 440, 20 + i * 70, 544, 'rgba(90,55,25,0.22)', 2);
+import { vgrad, fillRR, circle, ellipse, poly, line, glow, speckle, vignette, rr } from './art.js';
 
-    drawWindow(ctx, variant, t);
-    drawPicture(ctx, variant);
-    drawClock(ctx, variant);
-    drawShelf(ctx, variant);
-    drawLamp(ctx, t);
-    drawChair(ctx);
-    drawTable(ctx, t);
-    drawRugAndCat(ctx, variant, t);
-  },
-};
+export const DIFFS = [
+  { x: 150, y: 104, r: 30, label: 'the sun over the sea' },
+  { x: 92, y: 236, r: 24, label: 'the flower on the sill' },
+  { x: 312, y: 96, r: 34, label: 'the wall clock hands' },
+  { x: 472, y: 152, r: 26, label: 'a book on the top shelf' },
+  { x: 322, y: 362, r: 30, label: "the cat's patch" },
+];
 
-function drawWindow(ctx, variant, t) {
-  shadow(ctx, 121, 262, 96, 10, 0.12);
-  fillRR(ctx, 30, 30, 182, 224, 10, '#7a4a2b');
-  grad(ctx, 42, 42, 158, 200, '#bfe3f2', '#e8f6e9');
-  circ(ctx, 158, 84, 24, '#ffd95e');
-  circ(ctx, 158, 84, 33, 'rgba(255,217,94,0.25)');
-  ell(ctx, 90, 205, 95, 42, '#8fc97f');
-  ell(ctx, 185, 218, 80, 36, '#6fb463');
-  // A bird that drifts the same way in both panels.
-  const bx = 78 + Math.sin(t * 0.4) * 10;
-  line(ctx, bx - 9, 96, bx, 90, '#3c5a6b', 2.6);
-  line(ctx, bx, 90, bx + 9, 96, '#3c5a6b', 2.6);
-  line(ctx, 121, 42, 121, 242, '#7a4a2b', 7);
-  line(ctx, 42, 142, 200, 142, '#7a4a2b', 7);
-  // Curtains.
-  for (const side of [0, 1]) {
-    const x = side === 0 ? 30 : 176;
-    poly(ctx, [[x, 30], [x + 36, 30], [x + 26, 150], [x + 34, 238], [x, 238]], '#1f7a72');
-    for (let i = 0; i < 3; i++) line(ctx, x + 8 + i * 10, 40, x + 6 + i * 9, 230, 'rgba(10,60,55,0.35)', 3);
-    circ(ctx, x + 18, 238, 6, '#f2a541');
+function bookRow(ctx, x, y, twin, highlight) {
+  const colors = ['#a44a3a', '#3e6b7e', '#c99a3c', '#5d7a4a', '#7a4a6b', '#b56b45', '#46617a'];
+  let bx = x;
+  for (let i = 0; i < colors.length; i++) {
+    const w = 13 + ((i * 5) % 6);
+    const h = 52 + ((i * 11) % 14);
+    let color = colors[i];
+    if (highlight && i === 3) color = twin ? '#8a3b5e' : '#5d7a4a';
+    fillRR(ctx, bx, y - h, w, h, 2, color);
+    ctx.fillStyle = 'rgba(255,244,214,0.75)';
+    ctx.fillRect(bx + 3, y - h + 8, w - 6, 3);
+    ctx.fillRect(bx + 3, y - h + 15, w - 6, 2);
+    bx += w + 3;
   }
-  line(ctx, 22, 26, 220, 26, '#5d3a20', 6);
-  circ(ctx, 22, 26, 7, '#f2a541');
-  circ(ctx, 220, 26, 7, '#f2a541');
-  // Sill and its plant. Difference: the pink flower.
-  fillRR(ctx, 24, 250, 194, 14, 5, '#8a5a33');
-  poly(ctx, [[154, 250], [188, 250], [182, 222], [160, 222]], '#c65b39');
-  fillRR(ctx, 152, 216, 38, 10, 4, '#a34a2e');
-  leaf(ctx, 171, 218, 34, -2.2, '#3d8a4a');
-  leaf(ctx, 171, 218, 38, -1.55, '#4da35c');
-  leaf(ctx, 171, 218, 32, -0.9, '#3d8a4a');
-  if (variant === 0) flower(ctx, 170, 212, 13, '#ef7fa8', '#ffd95e');
-  // A second small pot that never changes.
-  poly(ctx, [[52, 250], [80, 250], [76, 230], [56, 230]], '#1f7a72');
-  leaf(ctx, 66, 232, 24, -2.0, '#4da35c');
-  leaf(ctx, 66, 232, 26, -1.2, '#3d8a4a');
+  return bx;
 }
 
-function drawPicture(ctx, variant) {
-  fillRR(ctx, 244, 144, 124, 94, 6, '#5d3a20');
-  grad(ctx, 252, 152, 108, 78, '#a8d8ea', '#dff3e4');
-  // Difference: the sun in the little seascape.
-  if (variant === 0) {
-    circ(ctx, 336, 172, 13, '#ffd95e');
-    circ(ctx, 336, 172, 19, 'rgba(255,217,94,0.3)');
+function drawWindow(ctx, twin) {
+  // Frame and the little seascape beyond the glass.
+  fillRR(ctx, 34, 44, 196, 226, 8, '#6e4a2f');
+  fillRR(ctx, 44, 54, 176, 206, 4, '#bfe0e8');
+  vgrad(ctx, 44, 54, 176, 120, [[0, '#a8d4e6'], [1, '#e8f0d8']]);
+  if (!twin) {
+    glow(ctx, 150, 104, 52, 'rgba(255,214,110,0.55)');
+    circle(ctx, 150, 104, 24, '#f4c542');
+    circle(ctx, 150, 104, 19, '#ffd968');
   } else {
-    ell(ctx, 336, 172, 17, 8, '#ffffff');
-    ell(ctx, 326, 176, 12, 6, '#ffffff');
+    ellipse(ctx, 150, 100, 34, 13, 'rgba(255,255,255,0.9)');
+    ellipse(ctx, 128, 106, 24, 10, 'rgba(255,255,255,0.85)');
   }
-  poly(ctx, [[252, 230], [300, 192], [340, 230]], '#5b8c5a');
-  poly(ctx, [[310, 230], [348, 200], [360, 230]], '#48734a');
-  ctx.fillStyle = '#4a90b8';
-  ctx.fillRect(252, 216, 108, 14);
-  poly(ctx, [[282, 216], [296, 216], [292, 224], [286, 224]], '#7a4a2b');
-  poly(ctx, [[289, 216], [289, 200], [300, 216]], '#ffffff');
+  ellipse(ctx, 84, 84, 26, 10, 'rgba(255,255,255,0.85)');
+  ellipse(ctx, 196, 76, 20, 8, 'rgba(255,255,255,0.8)');
+  // Sea with two sailboats.
+  vgrad(ctx, 44, 168, 176, 92, [[0, '#5d94a8'], [1, '#3e6b7e']]);
+  for (let i = 0; i < 7; i++) {
+    line(ctx, 58 + i * 22, 188 + (i % 3) * 18, 76 + i * 22, 188 + (i % 3) * 18, 'rgba(255,255,255,0.5)', 2);
+  }
+  poly(ctx, [[96, 196], [96, 168], [116, 196]], '#fdf6e3');
+  poly(ctx, [[92, 196], [92, 176], [78, 196]], '#e8d9bc');
+  poly(ctx, [[78, 200], [118, 200], [110, 210], [86, 210]], '#7a4a2f');
+  poly(ctx, [[176, 222], [176, 200], [192, 222]], '#fdf6e3');
+  poly(ctx, [[166, 226], [198, 226], [192, 234], [172, 234]], '#5d4030');
+  // Mullions and curtains.
+  ctx.fillStyle = '#6e4a2f';
+  ctx.fillRect(128, 54, 8, 206);
+  ctx.fillRect(44, 150, 176, 8);
+  poly(ctx, [[34, 44], [76, 44], [62, 190], [40, 250], [34, 250]], '#b56b45');
+  poly(ctx, [[230, 44], [188, 44], [202, 190], [224, 250], [230, 250]], '#b56b45');
+  for (let i = 0; i < 4; i++) {
+    line(ctx, 48 + i * 6, 52, 44 + i * 5, 238, 'rgba(90,45,25,0.35)', 3);
+    line(ctx, 216 - i * 6, 52, 220 - i * 5, 238, 'rgba(90,45,25,0.35)', 3);
+  }
+  // Sill, and the flower pot that changes.
+  fillRR(ctx, 28, 268, 208, 12, 3, '#7d5636');
+  poly(ctx, [[76, 268], [108, 268], [102, 240], [82, 240]], '#a44a3a');
+  ctx.fillStyle = '#8a3b2e';
+  ctx.fillRect(78, 236, 28, 7);
+  line(ctx, 92, 238, 92, 214, '#4a6b3a', 3);
+  ellipse(ctx, 80, 226, 9, 5, '#5d7a4a', -0.6);
+  ellipse(ctx, 104, 222, 9, 5, '#5d7a4a', 0.6);
+  const petal = twin ? '#e8e3f2' : '#d96b8a';
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    circle(ctx, 92 + Math.cos(a) * 10, 208 + Math.sin(a) * 10, 8, petal);
+  }
+  circle(ctx, 92, 208, 7, '#f4c542');
+  // A second, smaller pot that never changes.
+  poly(ctx, [[168, 268], [194, 268], [189, 246], [173, 246]], '#3e6b7e');
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * 0.45;
+    line(ctx, 181, 246, 181 + Math.cos(a) * 20, 246 + Math.sin(a) * 20, '#5d7a4a', 3);
+    circle(ctx, 181 + Math.cos(a) * 22, 246 + Math.sin(a) * 22, 4, '#7a9a5d');
+  }
 }
 
-function drawClock(ctx, variant) {
-  circ(ctx, 302, 92, 42, '#5d3a20');
-  circ(ctx, 302, 92, 36, '#fdf6e9');
+function drawClock(ctx, twin) {
+  circle(ctx, 312, 96, 40, '#6e4a2f');
+  circle(ctx, 312, 96, 34, '#fdf6e3');
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2;
-    const r1 = i % 3 === 0 ? 27 : 30;
-    line(ctx, 302 + Math.cos(a) * r1, 92 + Math.sin(a) * r1, 302 + Math.cos(a) * 33, 92 + Math.sin(a) * 33, '#2b2135', i % 3 === 0 ? 3.4 : 2);
+    const big = i % 3 === 0;
+    circle(ctx, 312 + Math.cos(a) * 27, 96 + Math.sin(a) * 27, big ? 3 : 1.6, '#6e4a2f');
   }
-  // Difference: four o'clock becomes twenty-five past seven.
-  const hourAngle = variant === 0 ? (4 / 12) * Math.PI * 2 - Math.PI / 2 : (7.42 / 12) * Math.PI * 2 - Math.PI / 2;
-  const minAngle = variant === 0 ? -Math.PI / 2 : (25 / 60) * Math.PI * 2 - Math.PI / 2;
-  line(ctx, 302, 92, 302 + Math.cos(hourAngle) * 19, 92 + Math.sin(hourAngle) * 19, '#2b2135', 5);
-  line(ctx, 302, 92, 302 + Math.cos(minAngle) * 28, 92 + Math.sin(minAngle) * 28, '#e4572e', 3.6);
-  circ(ctx, 302, 92, 4.5, '#2b2135');
+  const hourA = twin ? -0.5 : -2.2;   // twin reads a different hour
+  const minA = twin ? 2.6 : 0.7;
+  line(ctx, 312, 96, 312 + Math.cos(hourA) * 17, 96 + Math.sin(hourA) * 17, '#2b2118', 5);
+  line(ctx, 312, 96, 312 + Math.cos(minA) * 25, 96 + Math.sin(minA) * 25, '#2b2118', 3);
+  circle(ctx, 312, 96, 4, '#c65b39');
 }
 
-function drawShelf(ctx, variant) {
-  shadow(ctx, 500, 402, 78, 10, 0.14);
-  fillRR(ctx, 428, 52, 144, 348, 8, '#7a4a2b');
-  fillRR(ctx, 438, 62, 124, 328, 5, '#96683f');
-  const widths = [14, 12, 16, 13, 15, 12, 14];
-  const topColors = ['#e4572e', '#f2a541', '#1f7a72', '#4a6fa5', '#8e4585', '#d64541', '#3d8a4a'];
-  bookRow(ctx, 442, 84, widths, topColors, 58);
-  fillRR(ctx, 438, 142, 124, 9, 3, '#7a4a2b');
-  // Difference: the fourth book on the middle shelf.
-  const midColors = ['#4a6fa5', '#8e4585', '#f2a541', variant === 0 ? '#d64541' : '#1f7a72', '#e4572e', '#3d8a4a', '#7a4a8c'];
-  bookRow(ctx, 442, 171, widths, midColors, 64);
-  fillRR(ctx, 438, 235, 124, 9, 3, '#7a4a2b');
-  // Bottom shelf: stacked books, a vase, a tiny globe.
-  fillRR(ctx, 446, 306, 52, 13, 3, '#1f7a72');
-  fillRR(ctx, 450, 292, 46, 13, 3, '#e4572e');
-  fillRR(ctx, 454, 278, 38, 13, 3, '#f2a541');
-  poly(ctx, [[516, 319], [538, 319], [533, 288], [521, 288]], '#4a6fa5');
-  leaf(ctx, 527, 290, 26, -2.3, '#3d8a4a');
-  leaf(ctx, 527, 290, 28, -0.8, '#4da35c');
-  flower(ctx, 514, 272, 8, '#ef7fa8', '#ffd95e');
-  fillRR(ctx, 438, 319, 124, 9, 3, '#7a4a2b');
-  circ(ctx, 478, 362, 24, '#7fc4d8');
-  ell(ctx, 468, 354, 12, 8, '#6fb463', 0.5);
-  ell(ctx, 490, 370, 10, 7, '#6fb463', -0.4);
-  line(ctx, 478, 386, 478, 394, '#5d3a20', 4);
-  fillRR(ctx, 458, 392, 40, 6, 3, '#5d3a20');
-  circ(ctx, 532, 366, 15, '#f2a541');
-  star5(ctx, 532, 366, 8, '#c65b39');
-}
-
-function star5(ctx, x, y, r, color) {
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const rad = i % 2 === 0 ? r : r * 0.45;
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    if (i === 0) ctx.moveTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
-    else ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
-  }
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function drawLamp(ctx, t) {
-  const glow = 0.16 + Math.sin(t * 2.1) * 0.02;
-  circ(ctx, 398, 252, 66, `rgba(255,205,110,${glow})`);
-  line(ctx, 398, 268, 398, 452, '#4a3525', 6);
-  ell(ctx, 398, 456, 30, 8, '#4a3525');
-  poly(ctx, [[364, 268], [432, 268], [416, 214], [380, 214]], '#f2a541');
-  poly(ctx, [[380, 214], [416, 214], [432, 268], [364, 268]], 'rgba(255,235,190,0.35)');
-  for (let i = 0; i < 5; i++) circ(ctx, 378 + i * 10, 252, 3, '#c65b39');
-  circ(ctx, 398, 272, 7, '#ffe9b0');
-}
-
-function drawChair(ctx) {
-  shadow(ctx, 238, 478, 118, 16, 0.2);
-  // Back and arms in deep teal, seat cushion coral.
-  fillRR(ctx, 152, 272, 172, 150, 34, '#1f7a72');
-  fillRR(ctx, 168, 288, 140, 118, 26, '#258a80');
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) circ(ctx, 192 + i * 32, 312 + j * 34, 4, 'rgba(10,60,55,0.4)');
-  fillRR(ctx, 128, 348, 52, 104, 24, '#17635c');
-  fillRR(ctx, 296, 348, 52, 104, 24, '#17635c');
-  fillRR(ctx, 172, 392, 132, 52, 18, '#e4572e');
-  fillRR(ctx, 182, 400, 112, 36, 14, '#ef7043');
-  // A striped throw pillow.
-  ctx.save();
-  ctx.translate(206, 372);
-  ctx.rotate(-0.16);
-  fillRR(ctx, -30, -30, 60, 60, 14, '#f7ead2');
-  ctx.fillStyle = '#f2a541';
-  for (let i = -2; i < 3; i++) ctx.fillRect(i * 14 - 4, -30, 8, 60);
-  ctx.restore();
-  // An open book left on the seat.
-  poly(ctx, [[252, 428], [282, 420], [282, 442], [252, 448]], '#fdf6e9');
-  poly(ctx, [[282, 420], [312, 428], [312, 448], [282, 442]], '#f7ead2');
-  line(ctx, 282, 420, 282, 442, '#c9b18a', 2);
+function drawShelf(ctx, twin) {
+  fillRR(ctx, 402, 60, 148, 250, 6, '#6e4a2f');
+  fillRR(ctx, 410, 68, 132, 234, 3, '#54382a');
+  const shelfY = [150, 226, 300];
+  bookRow(ctx, 418, shelfY[0], twin, true);
+  bookRow(ctx, 418, shelfY[1], twin, false);
+  // Bottom shelf: stacked books, a vase, a tiny plant.
+  fillRR(ctx, 420, 282, 58, 14, 2, '#3e6b7e');
+  fillRR(ctx, 426, 268, 50, 14, 2, '#c99a3c');
+  fillRR(ctx, 432, 254, 42, 14, 2, '#a44a3a');
+  poly(ctx, [[502, 300], [528, 300], [522, 268], [508, 268]], '#7a9a8a');
+  ellipse(ctx, 515, 266, 9, 4, '#5d7a6b');
   for (let i = 0; i < 3; i++) {
-    line(ctx, 258, 432 + i * 5, 276, 428 + i * 5, '#b8a888', 1.6);
-    line(ctx, 288, 428 + i * 5, 306, 432 + i * 5, '#b8a888', 1.6);
+    line(ctx, 515, 264, 502 + i * 13, 240 - (i % 2) * 8, '#4a6b3a', 2);
+    circle(ctx, 502 + i * 13, 238 - (i % 2) * 8, 5, '#d96b8a');
   }
-  fillRR(ctx, 158, 452, 16, 26, 4, '#5d3a20');
-  fillRR(ctx, 302, 452, 16, 26, 4, '#5d3a20');
+  for (const y of shelfY) fillRR(ctx, 410, y, 132, 8, 2, '#7d5636');
 }
 
-function drawTable(ctx, t) {
-  shadow(ctx, 84, 470, 62, 10, 0.16);
-  ell(ctx, 84, 386, 58, 14, '#8a5a33');
-  ell(ctx, 84, 382, 58, 14, '#a06a3c');
-  line(ctx, 52, 394, 44, 466, '#6e4525', 7);
-  line(ctx, 116, 394, 124, 466, '#6e4525', 7);
-  line(ctx, 84, 396, 84, 466, '#6e4525', 7);
-  // Teapot with a curl of steam, same curl in both panels.
-  ell(ctx, 70, 362, 26, 19, '#4a6fa5');
-  poly(ctx, [[92, 356], [110, 344], [112, 352], [94, 366]], '#4a6fa5');
-  ctx.beginPath();
-  ctx.arc(46, 360, 12, Math.PI * 0.6, Math.PI * 1.7);
-  ctx.strokeStyle = '#4a6fa5';
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  circ(ctx, 70, 343, 6, '#33517a');
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 3;
+function drawChairAndCat(ctx, twin) {
+  // Armchair.
+  fillRR(ctx, 238, 268, 168, 130, 26, '#7a8a5d');
+  fillRR(ctx, 254, 282, 136, 104, 20, '#8a9a6b');
+  fillRR(ctx, 226, 322, 44, 92, 18, '#6b7a4f');
+  fillRR(ctx, 374, 322, 44, 92, 18, '#6b7a4f');
+  fillRR(ctx, 262, 372, 120, 40, 14, '#97a878');
+  for (let i = 0; i < 4; i++) circle(ctx, 282 + i * 28, 318, 3, 'rgba(60,70,40,0.5)');
+  // Cushion with a stripe.
+  fillRR(ctx, 356, 330, 52, 52, 10, '#c99a3c');
+  ctx.fillStyle = '#a87c2a';
+  ctx.fillRect(356, 350, 52, 8);
+  // The cat, curled asleep; its patch is one of the changes.
+  ellipse(ctx, 316, 384, 52, 26, '#e8e0d0');
+  ellipse(ctx, 316, 378, 46, 22, '#f2ead8');
+  if (!twin) ellipse(ctx, 322, 362, 20, 13, '#c98a5a', -0.3);
+  circle(ctx, 272, 372, 20, '#f2ead8');
+  poly(ctx, [[258, 358], [262, 340], [274, 354]], '#f2ead8');
+  poly(ctx, [[276, 354], [288, 342], [290, 360]], '#f2ead8');
+  poly(ctx, [[261, 354], [263, 345], [270, 352]], '#e8a8b8');
+  line(ctx, 262, 372, 270, 372, '#8a7a68', 2);
+  line(ctx, 278, 372, 286, 372, '#8a7a68', 2);
+  circle(ctx, 274, 378, 2.5, '#d96b8a');
+  // Tail wrapped round, with rings.
+  ctx.strokeStyle = '#e8e0d0';
+  ctx.lineWidth = 11;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  const sway = Math.sin(t * 1.8) * 3;
-  ctx.moveTo(108, 338);
-  ctx.quadraticCurveTo(112 + sway, 322, 106, 308);
+  ctx.arc(322, 384, 50, 0.25, 2.2);
   ctx.stroke();
-  // Cup and saucer.
-  ell(ctx, 112, 380, 16, 5, '#fdf6e9');
-  poly(ctx, [[100, 366], [124, 366], [120, 379], [104, 379]], '#e4572e');
-  ell(ctx, 112, 366, 12, 4, '#7a4a2b');
-}
-
-function drawRugAndCat(ctx, variant, t) {
-  ell(ctx, 262, 498, 196, 40, '#b8452f');
-  ell(ctx, 262, 498, 172, 33, '#cf5a3a');
-  ell(ctx, 262, 498, 140, 26, '#e8b04b');
-  ell(ctx, 262, 498, 104, 19, '#cf5a3a');
-  speckle(ctx, 90, 468, 344, 58, 60, 'rgba(90,30,20,0.18)', 23, 1.8);
-  // The cat, asleep and breathing slowly.
-  const breathe = Math.sin(t * 1.6) * 1.6;
-  shadow(ctx, 332, 492, 62, 11, 0.2);
-  ell(ctx, 330, 470 + breathe * 0.3, 56, 27 + breathe, '#9aa3ad');
-  ell(ctx, 330, 462 + breathe * 0.3, 48, 22 + breathe, '#aeb6bf');
-  // Difference: the ginger patch on its back.
-  if (variant === 0) ell(ctx, 318, 456 + breathe * 0.3, 24, 14, '#e08a3c', -0.25);
-  circ(ctx, 382, 462, 21, '#aeb6bf');
-  poly(ctx, [[366, 448], [372, 432], [380, 446]], '#9aa3ad');
-  poly(ctx, [[386, 444], [396, 432], [398, 448]], '#9aa3ad');
-  poly(ctx, [[369, 445], [373, 437], [377, 444]], '#efb7c4');
-  poly(ctx, [[389, 442], [395, 437], [396, 445]], '#efb7c4');
-  // Closed, contented eyes.
-  ctx.strokeStyle = '#4a4f57';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(374, 462, 5, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-  ctx.beginPath(); ctx.arc(392, 462, 5, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-  poly(ctx, [[381, 469], [386, 469], [383.5, 473]], '#d97b8f');
-  // Tail curled round, tip striped.
-  ctx.beginPath();
-  ctx.arc(292, 478, 30, Math.PI * 0.9, Math.PI * 1.75);
-  ctx.strokeStyle = '#9aa3ad';
-  ctx.lineWidth = 13;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(292, 478, 30, Math.PI * 1.55, Math.PI * 1.75);
-  ctx.strokeStyle = '#7d858f';
-  ctx.lineWidth = 13;
-  ctx.stroke();
-  ell(ctx, 356, 490, 16, 8, '#9aa3ad');
-  line(ctx, 350, 486, 350, 493, '#7d858f', 2);
-  line(ctx, 358, 486, 358, 493, '#7d858f', 2);
-  // A ball of yarn and its trailing thread.
-  circ(ctx, 452, 500, 17, '#8e4585');
-  ctx.strokeStyle = 'rgba(70,25,65,0.5)';
-  ctx.lineWidth = 2;
-  for (let i = -2; i < 3; i++) {
+  ctx.strokeStyle = '#c98a5a';
+  ctx.lineWidth = 4;
+  for (const a of [0.7, 1.15, 1.6]) {
     ctx.beginPath();
-    ctx.arc(452, 500, 15, i * 0.5, i * 0.5 + 2.2);
+    ctx.arc(322, 384, 50, a, a + 0.12);
     ctx.stroke();
   }
+  // Open book resting beside the cat.
+  poly(ctx, [[330, 404], [362, 396], [362, 420], [330, 426]], '#fdf6e3');
+  poly(ctx, [[394, 404], [362, 396], [362, 420], [394, 426]], '#f4ead2');
+  for (let i = 0; i < 3; i++) {
+    line(ctx, 336, 406 + i * 6, 356, 402 + i * 6, '#b8a888', 2);
+    line(ctx, 368, 402 + i * 6, 388, 406 + i * 6, '#b8a888', 2);
+  }
+}
+
+function drawLampAndTable(ctx) {
+  // Floor lamp with a warm shade.
+  glow(ctx, 160, 330, 86, 'rgba(255,196,96,0.35)');
+  line(ctx, 160, 352, 160, 440, '#54382a', 5);
+  ellipse(ctx, 160, 442, 26, 6, '#54382a');
+  poly(ctx, [[128, 352], [192, 352], [178, 300], [142, 300]], '#e8b84b');
+  poly(ctx, [[142, 300], [178, 300], [174, 286], [146, 286]], '#d9a441');
+  circle(ctx, 160, 352, 5, '#fff2c8');
+  // Side table with tea and spectacles.
+  fillRR(ctx, 448, 356, 96, 10, 4, '#6e4a2f');
+  line(ctx, 460, 366, 454, 438, '#54382a', 6);
+  line(ctx, 532, 366, 538, 438, '#54382a', 6);
+  ellipse(ctx, 482, 352, 24, 6, '#e8d9bc');
+  fillRR(ctx, 466, 330, 32, 22, 5, '#fdf6e3');
+  ctx.strokeStyle = '#fdf6e3';
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(438, 512);
-  ctx.quadraticCurveTo(408, 524, 384, 508);
-  ctx.strokeStyle = '#8e4585';
-  ctx.lineWidth = 2.6;
+  ctx.arc(502, 341, 8, -1.2, 1.2);
   ctx.stroke();
-  // Slippers by the chair.
-  ell(ctx, 168, 508, 22, 10, '#f2a541', 0.2);
-  ell(ctx, 206, 514, 22, 10, '#f2a541', -0.1);
-  circ(ctx, 152, 502, 8, '#fdf6e9');
-  circ(ctx, 190, 508, 8, '#fdf6e9');
+  ellipse(ctx, 482, 331, 15, 4, '#b56b45');
+  line(ctx, 476, 322, 474, 312, 'rgba(255,255,255,0.7)', 2);
+  line(ctx, 488, 322, 490, 312, 'rgba(255,255,255,0.7)', 2);
+  ctx.strokeStyle = '#8a6a3a';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(518, 348, 9, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(538, 348, 9, 0, Math.PI * 2); ctx.stroke();
+  line(ctx, 527, 348, 529, 348, '#8a6a3a', 2);
+  // Framed print on the wall between clock and shelf.
+  fillRR(ctx, 366, 150, 30, 40, 2, '#6e4a2f');
+  fillRR(ctx, 370, 154, 22, 32, 1, '#dfe8d8');
+  poly(ctx, [[372, 184], [381, 164], [390, 184]], '#5d7a4a');
+  circle(ctx, 386, 161, 4, '#f4c542');
+}
+
+export function draw(ctx, twin) {
+  vgrad(ctx, 0, 0, 580, 460, [[0, '#f2dfc0'], [0.72, '#ecd6ae'], [1, '#e2c491']]);
+  // Floorboards and rug.
+  ctx.fillStyle = '#b98a5e';
+  ctx.fillRect(0, 404, 580, 56);
+  for (let i = 0; i < 9; i++) line(ctx, i * 72, 404, i * 72 - 18, 460, 'rgba(110,74,47,0.4)', 2);
+  line(ctx, 0, 404, 580, 404, '#8a6544', 3);
+  ellipse(ctx, 322, 434, 190, 24, '#a44a3a');
+  ellipse(ctx, 322, 434, 164, 18, '#b56b45');
+  ellipse(ctx, 322, 434, 120, 12, '#c98a5a');
+  // Baseboard and a hanging plant in the corner.
+  ctx.fillStyle = '#d8bc8e';
+  ctx.fillRect(0, 392, 580, 12);
+  line(ctx, 556, 0, 556, 52, '#8a6a3a', 2.5);
+  poly(ctx, [[538, 52], [574, 52], [566, 80], [546, 80]], '#3e6b7e');
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI * (0.15 + i * 0.14);
+    line(ctx, 556, 54, 556 + Math.cos(a) * 34, 54 + Math.sin(a) * 44, '#5d7a4a', 3);
+    circle(ctx, 556 + Math.cos(a) * 36, 54 + Math.sin(a) * 46, 5, '#6b9a55');
+  }
+  drawWindow(ctx, twin);
+  drawClock(ctx, twin);
+  drawShelf(ctx, twin);
+  drawLampAndTable(ctx);
+  drawChairAndCat(ctx, twin);
+  speckle(ctx, 580, 460, 1234, 500, '#8a6a3a', 0.05);
+  vignette(ctx, 580, 460, 0.13);
 }

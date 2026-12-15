@@ -1,109 +1,108 @@
-// Synthesized sound: no audio files, just oscillators shaped into
-// chimes, buzzes and a soft music-box loop under the hunt.
+// Synthesized WebAudio: chimes, buzzes and a quiet music-box loop.
+// No audio files, no network — every sound is built from oscillators.
+
 let ctx = null;
 let master = null;
-let muted = false;
 let musicTimer = null;
-let musicStep = 0;
+let noteIndex = 0;
+
+// A slow pentatonic wander, gentle enough to think over.
+const MELODY = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33,
+  523.25, 440.0, 523.25, 587.33, 659.25, 587.33, 523.25, 392.0];
 
 export function ensureAudio() {
   if (ctx) {
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return null;
-  ctx = new AC();
-  master = ctx.createGain();
-  master.gain.value = muted ? 0 : 0.9;
-  // A gentle compressor keeps stacked chimes from clipping.
-  const glue = ctx.createDynamicsCompressor();
-  glue.threshold.value = -18;
-  glue.ratio.value = 6;
-  master.connect(glue).connect(ctx.destination);
+  try {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = 0.5;
+    master.connect(ctx.destination);
+  } catch (err) {
+    ctx = null;
+  }
   return ctx;
 }
 
-export function isMuted() {
-  return muted;
-}
-
-export function toggleMute() {
-  muted = !muted;
-  if (master) master.gain.value = muted ? 0 : 0.9;
-  return muted;
-}
-
-function tone(freq, { type = 'sine', at = 0, dur = 0.25, gain = 0.16, slideTo = null } = {}) {
-  if (!ctx || muted) return;
-  const t0 = ctx.currentTime + at;
+function tone(freq, start, dur, type, gain, slideTo) {
+  if (!ctx || !master) return;
   const osc = ctx.createOscillator();
   const env = ctx.createGain();
   osc.type = type;
-  osc.frequency.setValueAtTime(freq, t0);
-  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-  env.gain.setValueAtTime(0, t0);
-  env.gain.linearRampToValueAtTime(gain, t0 + 0.012);
-  env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  osc.connect(env).connect(master);
-  osc.start(t0);
-  osc.stop(t0 + dur + 0.05);
+  osc.frequency.setValueAtTime(freq, start);
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + dur);
+  env.gain.setValueAtTime(0, start);
+  env.gain.linearRampToValueAtTime(gain, start + 0.015);
+  env.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  osc.connect(env);
+  env.connect(master);
+  osc.start(start);
+  osc.stop(start + dur + 0.05);
 }
 
-// A find rings a little higher each time the streak grows.
-export function soundFind(streak = 0) {
-  const base = 660 * Math.pow(2, Math.min(streak, 6) / 12);
-  tone(base, { type: 'triangle', dur: 0.32, gain: 0.2 });
-  tone(base * 1.5, { type: 'sine', at: 0.07, dur: 0.36, gain: 0.16 });
-  tone(base * 2, { type: 'sine', at: 0.14, dur: 0.3, gain: 0.08 });
+export function playFind(streak) {
+  if (!ensureAudio()) return;
+  const base = 659.25 * Math.pow(1.0595, Math.min(3, streak - 1) * 2);
+  const t = ctx.currentTime;
+  tone(base, t, 0.35, 'sine', 0.22);
+  tone(base * 1.5, t + 0.07, 0.4, 'sine', 0.16);
+  tone(base * 2, t + 0.14, 0.3, 'triangle', 0.08);
 }
 
-export function soundMiss() {
-  tone(150, { type: 'square', dur: 0.22, gain: 0.07, slideTo: 105 });
-  tone(75, { type: 'triangle', dur: 0.24, gain: 0.1 });
+export function playMiss() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  tone(196, t, 0.28, 'sawtooth', 0.07, 147);
+  tone(98, t, 0.28, 'square', 0.04, 73.5);
 }
 
-export function soundHint() {
-  [880, 1174, 1568].forEach((f, i) => tone(f, { type: 'sine', at: i * 0.09, dur: 0.4, gain: 0.09 }));
+export function playHint() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  [1318.5, 1568, 2093].forEach((f, i) => tone(f, t + i * 0.09, 0.5, 'sine', 0.1));
 }
 
-export function soundClick() {
-  tone(520, { type: 'triangle', dur: 0.09, gain: 0.08 });
+export function playClick() {
+  if (!ensureAudio()) return;
+  tone(880, ctx.currentTime, 0.08, 'triangle', 0.08);
 }
 
-export function soundTick() {
-  tone(1050, { type: 'sine', dur: 0.07, gain: 0.06 });
+export function playClear() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    tone(f, t + i * 0.13, 0.7, 'triangle', 0.16);
+    tone(f * 2, t + i * 0.13, 0.4, 'sine', 0.05);
+  });
 }
 
-export function soundCleared(stars = 1) {
-  const notes = [523, 659, 784, 1046, 784, 1046, 1318];
-  notes.forEach((f, i) => tone(f, { type: 'triangle', at: i * 0.13, dur: 0.5, gain: 0.15 }));
-  if (stars === 3) tone(1568, { type: 'sine', at: notes.length * 0.13, dur: 0.8, gain: 0.12 });
+export function playFail() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  [392, 329.63, 261.63].forEach((f, i) => tone(f, t + i * 0.22, 0.6, 'triangle', 0.13));
 }
 
-export function soundFailed() {
-  [392, 330, 262].forEach((f, i) => tone(f, { type: 'triangle', at: i * 0.22, dur: 0.5, gain: 0.13 }));
+export function setMuted(muted) {
+  if (master) master.gain.value = muted ? 0 : 0.5;
 }
-
-// A slow music-box arpeggio in C major pentatonic, quiet enough to
-// think over. Starts on first interaction, stops on the menu.
-const MELODY = [523, 587, 659, 784, 659, 587, 440, 587, 523, 440, 392, 440, 523, 587, 659, 587];
 
 export function startMusic() {
-  if (!ctx || musicTimer) return;
-  const step = () => {
-    if (!muted) {
-      const f = MELODY[musicStep % MELODY.length];
-      tone(f, { type: 'sine', dur: 1.1, gain: 0.028 });
-      if (musicStep % 4 === 0) tone(f / 2, { type: 'triangle', dur: 1.6, gain: 0.02 });
-    }
-    musicStep += 1;
-  };
-  step();
-  musicTimer = setInterval(step, 620);
+  if (!ensureAudio() || musicTimer) return;
+  musicTimer = setInterval(() => {
+    if (!ctx || ctx.state !== 'running') return;
+    const freq = MELODY[noteIndex % MELODY.length];
+    noteIndex += 1;
+    tone(freq, ctx.currentTime, 1.1, 'sine', 0.035);
+    tone(freq * 2, ctx.currentTime, 0.5, 'sine', 0.008); // music-box shimmer
+    if (noteIndex % 4 === 0) tone(freq / 2, ctx.currentTime, 1.6, 'triangle', 0.025);
+  }, 640);
 }
 
 export function stopMusic() {
-  if (musicTimer) clearInterval(musicTimer);
-  musicTimer = null;
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
 }

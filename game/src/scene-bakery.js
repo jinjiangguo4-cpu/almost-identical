@@ -1,279 +1,269 @@
-// Scene 4 — The Bakery Counter. Six differences: a jar of jam changing
-// flavour, the chalkboard sketch redrawn, a loaf gone from the top shelf,
-// a pendant lamp gone dark, the cherry off the domed cake, and a mouse
-// that is no longer peeking from the flour sack.
-import { grad, fillRR, circ, ell, poly, line, shadow, speckle, star, text } from './art.js';
+// Scene 4 — The Bakery Counter (6 differences).
+// Variant 0 original, variant 1 twin; each `if (twin)` is one change.
 
-export const bakery = {
-  id: 'bakery',
-  diffs: [
-    { x: 150, y: 220, r: 23, label: 'One jar of jam changed flavour' },
-    { x: 512, y: 202, r: 25, label: 'The chalkboard sketch was redrawn' },
-    { x: 356, y: 126, r: 25, label: 'A loaf is missing from the top shelf' },
-    { x: 302, y: 88, r: 23, label: 'The middle pendant lamp is dark' },
-    { x: 302, y: 394, r: 21, label: 'The cherry is off the domed cake' },
-    { x: 122, y: 466, r: 21, label: 'The mouse left the flour sack' },
-  ],
-  draw(ctx, variant, t) {
-    grad(ctx, 0, 0, 604, 544, '#fdf0dc', '#f6ddba');
-    drawTiles(ctx);
-    drawAwning(ctx);
-    drawLamps(ctx, variant, t);
-    drawShelves(ctx, variant);
-    drawChalkboard(ctx, variant);
-    drawCounter(ctx, variant);
-    drawFlourSack(ctx, variant);
-    drawStools(ctx);
-  },
-};
+import { vgrad, fillRR, circle, ellipse, poly, line, glow, speckle, vignette } from './art.js';
 
-function drawTiles(ctx) {
-  ctx.strokeStyle = 'rgba(190,150,100,0.28)';
-  ctx.lineWidth = 2;
-  for (let x = 0; x <= 604; x += 52) line(ctx, x, 64, x, 400, 'rgba(190,150,100,0.28)', 2);
-  for (let y = 64; y <= 400; y += 52) line(ctx, 0, y, 604, y, 'rgba(190,150,100,0.28)', 2);
-  grad(ctx, 0, 470, 604, 74, '#b07a4a', '#8f5f36');
-  for (let i = 0; i < 8; i++) line(ctx, i * 86, 470, i * 86 - 20, 544, 'rgba(90,55,25,0.35)', 2.4);
-}
+export const DIFFS = [
+  { x: 92, y: 128, r: 24, label: 'a jam jar flavour' },
+  { x: 480, y: 152, r: 28, label: 'the chalkboard sketch' },
+  { x: 300, y: 238, r: 26, label: 'a loaf on the shelf' },
+  { x: 188, y: 74, r: 26, label: 'a hanging lamp' },
+  { x: 418, y: 266, r: 24, label: 'the cherry on the gateau' },
+  { x: 104, y: 392, r: 26, label: 'the mouse by the flour' },
+];
 
-function drawAwning(ctx) {
-  for (let i = 0; i < 12; i++) {
-    const x = i * 52 - 6;
-    ctx.fillStyle = i % 2 ? '#fdf6e9' : '#d64541';
-    ctx.fillRect(x, 0, 52, 44);
-    ctx.beginPath();
-    ctx.arc(x + 26, 44, 26, 0, Math.PI);
-    ctx.fill();
-  }
-  ctx.fillStyle = 'rgba(120,40,35,0.18)';
-  ctx.fillRect(0, 40, 604, 6);
-}
-
-function drawLamps(ctx, variant, t) {
-  [120, 302, 484].forEach((x, i) => {
-    line(ctx, x, 52, x, 78, '#4a3525', 3.4);
-    // Difference: the middle lamp is dark.
-    const lit = !(variant === 1 && i === 1);
-    if (lit) circ(ctx, x, 96, 44 + Math.sin(t * 2.6 + i) * 2, 'rgba(255,205,110,0.20)');
-    poly(ctx, [[x - 30, 104], [x + 30, 104], [x + 15, 76], [x - 15, 76]], '#1f7a72');
-    circ(ctx, x, 106, 9, lit ? '#ffe9b0' : '#8a8296');
-  });
-}
-
-function loaf(ctx, x, y, w, color) {
-  ell(ctx, x, y, w / 2, w * 0.30, color);
-  ctx.strokeStyle = 'rgba(120,70,30,0.55)';
-  ctx.lineWidth = 2.6;
+function loaf(ctx, x, y, s, color) {
+  ellipse(ctx, x, y, 34 * s, 19 * s, color);
+  ellipse(ctx, x, y - 5 * s, 30 * s, 15 * s, color);
+  ctx.strokeStyle = 'rgba(255,240,210,0.8)';
+  ctx.lineWidth = 3 * s;
   ctx.lineCap = 'round';
   for (let i = -1; i <= 1; i++) {
     ctx.beginPath();
-    ctx.moveTo(x + i * w * 0.22 - 6, y - w * 0.16);
-    ctx.lineTo(x + i * w * 0.22 + 6, y - w * 0.05);
+    ctx.moveTo(x + i * 16 * s - 6 * s, y - 14 * s);
+    ctx.lineTo(x + i * 16 * s + 6 * s, y - 6 * s);
     ctx.stroke();
   }
 }
 
-function jar(ctx, x, y, contents) {
-  fillRR(ctx, x - 17, y - 26, 34, 52, 8, 'rgba(230,242,245,0.85)');
-  fillRR(ctx, x - 13, y - 12, 26, 34, 6, contents);
-  fillRR(ctx, x - 15, y - 34, 30, 10, 4, '#c65b39');
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.fillRect(x - 11, y - 20, 6, 38);
-  circ(ctx, x, y + 5, 7, '#fdf6e9');
-}
-
-function drawShelves(ctx, variant) {
-  // Top shelf: loaves. Difference: one loaf missing.
-  fillRR(ctx, 44, 146, 380, 12, 5, '#8a5a33');
-  line(ctx, 70, 158, 70, 176, '#6e4525', 6);
-  line(ctx, 398, 158, 398, 176, '#6e4525', 6);
-  const loaves = [[84, '#e0a458'], [152, '#c9823e'], [220, '#e8b04b'], [288, '#c9823e'], [356, '#e0a458']];
-  loaves.forEach(([x, c], i) => {
-    if (i === 4 && variant === 1) return;
-    loaf(ctx, x, 128, 62, c);
-  });
-  // A pretzel hanging at the end of the shelf.
-  ctx.strokeStyle = '#b07a3c';
-  ctx.lineWidth = 9;
-  ctx.beginPath(); ctx.arc(404, 122, 15, 0, Math.PI * 2); ctx.stroke();
-  line(ctx, 393, 112, 415, 134, '#b07a3c', 8);
-  line(ctx, 415, 112, 393, 134, '#b07a3c', 8);
-  speckle(ctx, 388, 104, 34, 36, 10, '#fdf6e9', 83, 1.6);
-
-  // Middle shelf: jam jars and bottles. Difference: one jar's flavour.
-  fillRR(ctx, 44, 248, 380, 12, 5, '#8a5a33');
-  line(ctx, 70, 260, 70, 278, '#6e4525', 6);
-  line(ctx, 398, 260, 398, 278, '#6e4525', 6);
-  jar(ctx, 84, 220, '#c22f4e');
-  jar(ctx, 150, 220, variant === 0 ? '#c22f4e' : '#5da34c');
-  jar(ctx, 216, 220, '#f2a541');
-  jar(ctx, 282, 220, '#8e4585');
-  // Bottles of cordial.
-  for (const [x, c] of [[340, '#1f7a72'], [376, '#e4572e']]) {
-    fillRR(ctx, x - 13, 196, 26, 52, 7, c);
-    fillRR(ctx, x - 6, 178, 12, 22, 4, c);
-    fillRR(ctx, x - 7, 172, 14, 8, 3, '#8a5a33');
-    fillRR(ctx, x - 9, 214, 18, 20, 3, '#fdf6e9');
-    circ(ctx, x, 224, 5, c);
-  }
-  // Lower shelf: croissant basket and stacked bowls.
-  fillRR(ctx, 44, 348, 300, 12, 5, '#8a5a33');
-  poly(ctx, [[70, 348], [196, 348], [184, 306], [82, 306]], '#c99a5e');
-  for (let i = 0; i < 4; i++) line(ctx, 84 + i * 30, 310, 90 + i * 28, 344, 'rgba(120,80,40,0.55)', 3.4);
-  for (const [x, y] of [[104, 304], [134, 296], [164, 304]]) croissant(ctx, x, y);
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.arc(252, 330 - i * 13, 30, Math.PI * 0.08, Math.PI * 0.92);
-    ctx.strokeStyle = ['#4a6fa5', '#e4572e', '#1f7a72'][i];
-    ctx.lineWidth = 9;
-    ctx.stroke();
-  }
-  // Rolling pin and wheat sheaf decoration.
-  fillRR(ctx, 300, 322, 52, 16, 8, '#e0b57e');
-  fillRR(ctx, 288, 326, 14, 8, 4, '#b07a4a');
-  fillRR(ctx, 350, 326, 14, 8, 4, '#b07a4a');
-}
-
-function croissant(ctx, x, y) {
-  ctx.strokeStyle = '#e0a458';
-  ctx.lineWidth = 13;
+function croissant(ctx, x, y, s) {
+  ctx.strokeStyle = '#d99a4a';
+  ctx.lineWidth = 13 * s;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(x, y, 15, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.arc(x, y - 6 * s, 20 * s, Math.PI * 0.15, Math.PI * 0.85);
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(140,85,35,0.6)';
-  ctx.lineWidth = 2.4;
-  for (let i = -1; i <= 1; i++) {
-    ctx.beginPath();
-    ctx.moveTo(x + i * 11, y - 16);
-    ctx.lineTo(x + i * 11, y - 6);
-    ctx.stroke();
+  ctx.strokeStyle = 'rgba(140,90,40,0.55)';
+  ctx.lineWidth = 3 * s;
+  for (const a of [0.35, 0.5, 0.65]) {
+    const px = x + Math.cos(Math.PI * a) * 20 * s;
+    const py = y - 6 * s + Math.sin(Math.PI * a) * 20 * s;
+    line(ctx, px - 4 * s, py - 6 * s, px + 4 * s, py + 6 * s, 'rgba(140,90,40,0.55)', 3 * s);
   }
 }
 
-function drawChalkboard(ctx, variant) {
-  fillRR(ctx, 446, 128, 132, 196, 8, '#5d3a20');
-  fillRR(ctx, 456, 138, 112, 176, 5, '#2e4038');
-  text(ctx, 'TODAY', 512, 162, 19, '#fdf6e9', 'center', 700, 'Georgia, serif');
-  line(ctx, 478, 178, 546, 178, 'rgba(253,246,233,0.6)', 2.4);
-  // Difference: the chalk sketch, croissant or star.
-  if (variant === 0) {
-    ctx.strokeStyle = '#fdf6e9';
-    ctx.lineWidth = 6;
+function jar(ctx, x, y, fill, lid) {
+  fillRR(ctx, x - 16, y - 22, 32, 44, 6, 'rgba(230,240,238,0.9)');
+  fillRR(ctx, x - 13, y - 12, 26, 31, 5, fill);
+  fillRR(ctx, x - 17, y - 30, 34, 10, 3, lid);
+  fillRR(ctx, x - 10, y - 2, 20, 13, 2, '#fdf6e3');
+  circle(ctx, x, y + 4, 4, fill);
+}
+
+function lamp(ctx, x, lit) {
+  line(ctx, x, 0, x, 44, '#4a3423', 3);
+  poly(ctx, [[x - 30, 78], [x + 30, 78], [x + 14, 44], [x - 14, 44]], '#3e6b5e');
+  if (lit) {
+    glow(ctx, x, 86, 62, 'rgba(255,206,110,0.5)');
+    circle(ctx, x, 82, 10, '#ffe9a8');
+  } else {
+    circle(ctx, x, 82, 10, '#7a8a92');
+  }
+}
+
+function chalkboard(ctx, twin) {
+  fillRR(ctx, 416, 52, 128, 140, 6, '#6e4a2f');
+  fillRR(ctx, 424, 60, 112, 124, 3, '#33413c');
+  ctx.strokeStyle = 'rgba(240,246,240,0.85)';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  // Menu squiggles.
+  for (let row = 0; row < 4; row++) {
+    const y = 84 + row * 20;
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const x = 436 + i * 9;
+      const yy = y + Math.sin(i * 1.7 + row) * 2.5;
+      if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+    line(ctx, 506, y, 524, y, 'rgba(240,246,240,0.7)', 2.5);
+  }
+  // The sketch: a croissant, or a cupcake in the twin.
+  ctx.strokeStyle = '#f4d98a';
+  ctx.lineWidth = 3;
+  if (!twin) {
+    ctx.beginPath();
+    ctx.arc(480, 146, 22, Math.PI * 0.1, Math.PI * 0.9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(480, 152, 14, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+    line(ctx, 466, 158, 470, 146, '#f4d98a', 2.5);
+    line(ctx, 494, 158, 490, 146, '#f4d98a', 2.5);
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(464, 154);
+    ctx.lineTo(496, 154);
+    ctx.lineTo(490, 178);
+    ctx.lineTo(470, 178);
+    ctx.closePath();
+    ctx.stroke();
+    line(ctx, 473, 156, 475, 176, '#f4d98a', 2);
+    line(ctx, 480, 156, 480, 176, '#f4d98a', 2);
+    line(ctx, 487, 156, 485, 176, '#f4d98a', 2);
+    ctx.beginPath();
+    ctx.arc(470, 150, 8, Math.PI, 0);
+    ctx.arc(480, 144, 9, Math.PI, 0);
+    ctx.arc(490, 150, 8, Math.PI, 0);
+    ctx.stroke();
+    circle(ctx, 480, 132, 5, '#f4d98a');
+  }
+  line(ctx, 436, 70, 524, 70, 'rgba(240,246,240,0.5)', 2);
+}
+
+function shelfGoods(ctx, twin) {
+  // Top shelf: jam jars, one flavour swapped in the twin.
+  fillRR(ctx, 36, 152, 250, 10, 3, '#7d5636');
+  jar(ctx, 62, 128, '#c62e4a', '#d9a441');
+  jar(ctx, 92, 128, twin ? '#5d7a4a' : '#7a3a6b', '#c65b39');
+  jar(ctx, 122, 128, '#e8862e', '#3e6b5e');
+  jar(ctx, 152, 128, '#c62e4a', '#7a6ba8');
+  // Honey pots and a small plant.
+  fillRR(ctx, 186, 116, 34, 36, 9, '#e8a83a');
+  fillRR(ctx, 192, 108, 22, 10, 4, '#8a5a2a');
+  ellipse(ctx, 203, 132, 10, 12, 'rgba(255,240,200,0.55)');
+  poly(ctx, [[240, 152], [268, 152], [262, 128], [246, 128]], '#a44a3a');
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * 0.5;
+    line(ctx, 254, 128, 254 + Math.cos(a) * 22, 128 + Math.sin(a) * 22, '#5d8a4a', 3);
+    circle(ctx, 254 + Math.cos(a) * 24, 128 + Math.sin(a) * 24, 4.5, '#6b9a55');
+  }
+  // Middle shelf: loaves; one is missing in the twin.
+  fillRR(ctx, 36, 262, 360, 10, 3, '#7d5636');
+  loaf(ctx, 86, 240, 1, '#c98a4a');
+  loaf(ctx, 168, 240, 1, '#d99a4a');
+  if (!twin) loaf(ctx, 300, 238, 1.05, '#b57a3e');
+  else ellipse(ctx, 300, 256, 36, 6, 'rgba(90,60,35,0.25)');
+  loaf(ctx, 368, 240, 0.9, '#c98a4a');
+  // Baguette basket at the end of the shelf.
+  poly(ctx, [[316, 262], [352, 262], [346, 232], [322, 232]], '#a87c4a');
+  for (let i = 0; i < 3; i++) {
+    ctx.save();
+    ctx.translate(328 + i * 8, 226);
+    ctx.rotate(-0.25 + i * 0.22);
+    ellipse(ctx, 0, 0, 7, 30, '#e0aa5e');
+    ctx.restore();
+  }
+}
+
+function counter(ctx, twin) {
+  // Glass counter with pastries inside.
+  fillRR(ctx, 150, 330, 400, 118, 8, '#6e4a2f');
+  fillRR(ctx, 162, 342, 376, 72, 5, 'rgba(214,236,238,0.85)');
+  vgrad(ctx, 162, 342, 376, 72, [[0, 'rgba(255,255,255,0.5)'], [1, 'rgba(170,205,210,0.35)']]);
+  // Trays of pastries.
+  for (let tray = 0; tray < 3; tray++) {
+    const tx = 186 + tray * 118;
+    fillRR(ctx, tx - 44, 398, 104, 8, 3, '#c9b896');
+    for (let i = 0; i < 3; i++) {
+      if (tray === 0) croissant(ctx, tx - 28 + i * 30, 388, 0.72);
+      if (tray === 1) {
+        fillRR(ctx, tx - 40 + i * 32, 372, 24, 24, 5, ['#f2c8d8', '#c8e0d0', '#f7dcc8'][i]);
+        circle(ctx, tx - 28 + i * 32, 370, 5, '#c62e4a');
+      }
+      if (tray === 2) {
+        ellipse(ctx, tx - 28 + i * 30, 388, 15, 10, '#e8b84b');
+        ellipse(ctx, tx - 28 + i * 30, 384, 10, 6, '#f4d98a');
+      }
+    }
+  }
+  line(ctx, 190, 406, 260, 348, 'rgba(255,255,255,0.55)', 7);
+  line(ctx, 300, 406, 350, 348, 'rgba(255,255,255,0.4)', 5);
+  fillRR(ctx, 150, 322, 400, 12, 5, '#8a6544');
+  // Gateau on a stand above the counter; its cherry comes and goes.
+  ellipse(ctx, 420, 322, 46, 8, '#d8c8a8');
+  line(ctx, 420, 322, 420, 306, '#b8a888', 5);
+  fillRR(ctx, 382, 272, 76, 34, 8, '#5d4030');
+  fillRR(ctx, 382, 272, 76, 13, 6, '#fdf0e0');
+  for (let i = 0; i < 5; i++) circle(ctx, 392 + i * 14, 292, 4, '#f2c8d8');
+  if (!twin) {
+    line(ctx, 420, 270, 428, 254, '#4a6b3a', 2.5);
+    circle(ctx, 418, 266, 9, '#c62e3e');
+    circle(ctx, 414, 262, 3, 'rgba(255,255,255,0.7)');
+  }
+  // Till and a paper bag.
+  fillRR(ctx, 196, 282, 52, 40, 5, '#3e5a6b');
+  fillRR(ctx, 204, 290, 36, 16, 3, '#dfe8d8');
+  for (let i = 0; i < 3; i++) circle(ctx, 210 + i * 12, 314, 3.5, '#d9a441');
+  poly(ctx, [[272, 322], [306, 322], [300, 282], [278, 282]], '#e8d0a8');
+  poly(ctx, [[278, 282], [300, 282], [298, 272], [280, 272]], '#d8bc8e');
+  ellipse(ctx, 289, 300, 10, 7, '#c98a4a');
+}
+
+function flourAndMouse(ctx, twin) {
+  // Flour sacks in the corner; a mouse visits only the original.
+  fillRR(ctx, 34, 372, 76, 76, 14, '#e8dcc2');
+  fillRR(ctx, 34, 372, 76, 18, 8, '#d8c8a8');
+  ellipse(ctx, 72, 418, 22, 15, '#fdf6e3');
+  ctx.fillStyle = '#8a6a3a';
+  ctx.font = 'bold 15px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('FLOUR', 72, 424);
+  fillRR(ctx, 96, 398, 60, 50, 12, '#ded0b2');
+  ellipse(ctx, 126, 426, 16, 11, '#fdf6e3');
+  // Spilled flour and tiny footprints.
+  ellipse(ctx, 120, 450, 44, 8, 'rgba(253,246,227,0.85)');
+  if (!twin) {
+    ellipse(ctx, 104, 392, 20, 13, '#9a8a7a');
+    circle(ctx, 122, 386, 10, '#9a8a7a');
+    circle(ctx, 116, 376, 7, '#9a8a7a');
+    circle(ctx, 116, 376, 3.5, '#e8b8c4');
+    circle(ctx, 126, 384, 2.2, '#2b2118');
+    circle(ctx, 131, 390, 2.5, '#d96b8a');
+    ctx.strokeStyle = '#c9a8a8';
+    ctx.lineWidth = 3;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(512, 214, 24, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.moveTo(86, 396);
+    ctx.quadraticCurveTo(60, 404, 52, 388);
     ctx.stroke();
-    for (let i = -1; i <= 1; i++) line(ctx, 512 + i * 15, 192, 512 + i * 15, 204, '#fdf6e9', 3);
-  } else {
-    star(ctx, 512, 202, 24, '#fdf6e9');
+    line(ctx, 128, 392, 140, 390, 'rgba(90,80,70,0.7)', 1.5);
+    line(ctx, 128, 394, 140, 396, 'rgba(90,80,70,0.7)', 1.5);
   }
-  // Chalk menu lines with prices as dots.
-  const rows = [242, 264, 286];
-  rows.forEach((y, i) => {
-    line(ctx, 470, y, 516 - i * 8, y, 'rgba(253,246,233,0.75)', 4);
-    circ(ctx, 540, y, 3.4, '#ffd95e');
-    circ(ctx, 552, y, 3.4, '#ffd95e');
-  });
-  text(ctx, 'fresh daily', 512, 306, 14, '#ffd95e', 'center', 400, 'Georgia, serif');
+  // Rolling pin and wheat sheaf.
+  ctx.save();
+  ctx.translate(66, 352);
+  ctx.rotate(-0.18);
+  fillRR(ctx, -34, -8, 68, 16, 8, '#d8b88a');
+  fillRR(ctx, -48, -4, 16, 8, 4, '#a87c4a');
+  fillRR(ctx, 32, -4, 16, 8, 4, '#a87c4a');
+  ctx.restore();
 }
 
-function drawCounter(ctx, variant) {
-  shadow(ctx, 302, 532, 270, 12, 0.16);
-  fillRR(ctx, 36, 448, 532, 86, 10, '#8a5a33');
-  fillRR(ctx, 36, 448, 532, 18, 9, '#a87347');
-  for (let i = 0; i < 6; i++) {
-    fillRR(ctx, 60 + i * 86, 482, 64, 38, 6, '#7a4a2b');
-    circ(ctx, 92 + i * 86, 501, 4.5, '#f2a541');
-  }
-  // Glass display case with pastries, left.
-  fillRR(ctx, 56, 382, 168, 66, 8, 'rgba(200,230,238,0.5)');
-  fillRR(ctx, 56, 382, 168, 66, 8, 'rgba(0,0,0,0)');
-  ctx.strokeStyle = '#9aa3ad';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  line(ctx, 56, 414, 224, 414, 'rgba(154,163,173,0.7)', 2.4);
-  const pastryColors = ['#ef7fa8', '#f2a541', '#8e4585', '#e4572e'];
-  pastryColors.forEach((c, i) => {
-    const x = 84 + i * 40;
-    fillRR(ctx, x - 13, 428, 26, 16, 5, '#f7ead2');
-    circ(ctx, x, 426, 9, c);
-    circ(ctx, x, 420, 3.6, '#c22f4e');
-  });
-  pastryColors.forEach((c, i) => {
-    const x = 84 + i * 40;
-    ell(ctx, x, 402, 14, 10, '#e0a458');
-    circ(ctx, x, 396, 5, c);
-  });
-  // The domed cake, centre. Difference: its cherry.
-  ell(ctx, 302, 448, 62, 11, '#e8edf2');
-  line(ctx, 302, 448, 302, 462, '#9aa3ad', 7);
-  fillRR(ctx, 258, 404, 88, 42, 9, '#f7c8d8');
-  fillRR(ctx, 258, 404, 88, 15, 7, '#fdf6e9');
-  for (let i = 0; i < 5; i++) circ(ctx, 272 + i * 16, 432, 5.5, '#ef7fa8');
-  if (variant === 0) {
-    circ(ctx, 302, 396, 9, '#c22f4e');
-    circ(ctx, 299, 393, 3, 'rgba(255,255,255,0.65)');
-    line(ctx, 302, 388, 310, 378, '#3d8a4a', 2.4);
-  }
+export function draw(ctx, twin) {
+  vgrad(ctx, 0, 0, 580, 460, [[0, '#f7e3c2'], [0.7, '#f2d8ae'], [1, '#e8c491']]);
+  // Tiled wall band.
+  ctx.fillStyle = 'rgba(125,160,150,0.35)';
+  ctx.fillRect(0, 196, 580, 44);
+  for (let i = 0; i < 15; i++) line(ctx, i * 40, 196, i * 40, 240, 'rgba(90,120,110,0.35)', 2);
+  line(ctx, 0, 196, 580, 196, 'rgba(90,120,110,0.5)', 2);
+  line(ctx, 0, 240, 580, 240, 'rgba(90,120,110,0.5)', 2);
+  // Floor.
+  ctx.fillStyle = '#b98a5e';
+  ctx.fillRect(0, 448, 580, 12);
+  lamp(ctx, 92, true);
+  lamp(ctx, 188, !twin);   // twin lamp is dark
+  lamp(ctx, 284, true);
+  // Bunting of paper flags over the counter.
+  ctx.strokeStyle = '#8a6a3a';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(302, 448, 58, Math.PI, 0);
-  ctx.fillStyle = 'rgba(200,230,238,0.28)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(154,163,173,0.8)';
-  ctx.lineWidth = 3;
+  ctx.moveTo(330, 40);
+  ctx.quadraticCurveTo(430, 84, 552, 34);
   ctx.stroke();
-  circ(ctx, 302, 386, 7, '#9aa3ad');
-  // Brass scale, right.
-  line(ctx, 470, 448, 470, 386, '#b08a3c', 7);
-  ell(ctx, 470, 452, 34, 9, '#b08a3c');
-  line(ctx, 414, 392, 526, 392, '#b08a3c', 5);
-  circ(ctx, 470, 392, 8, '#8a6a2c');
-  for (const x of [414, 526]) {
-    line(ctx, x, 392, x - 20, 424, '#8a6a2c', 2.4);
-    line(ctx, x, 392, x + 20, 424, '#8a6a2c', 2.4);
-    ctx.beginPath();
-    ctx.arc(x, 424, 24, Math.PI * 0.1, Math.PI * 0.9);
-    ctx.strokeStyle = '#b08a3c';
-    ctx.lineWidth = 6;
-    ctx.stroke();
+  const cols = ['#c65b39', '#d9a441', '#5d8a6b', '#d96b8a', '#4a7a9a'];
+  for (let i = 0; i < 7; i++) {
+    const t = (i + 0.5) / 7;
+    const mt = 1 - t;
+    const x = mt * mt * 330 + 2 * mt * t * 430 + t * t * 552;
+    const y = mt * mt * 40 + 2 * mt * t * 84 + t * t * 34;
+    poly(ctx, [[x - 11, y], [x + 11, y], [x, y + 24]], cols[i % cols.length]);
   }
-  loaf(ctx, 414, 418, 44, '#e0a458');
-  circ(ctx, 514, 420, 9, '#9aa3ad');
-  circ(ctx, 534, 422, 7, '#9aa3ad');
-  // A small potted herb by the till end.
-  poly(ctx, [[540, 448], [568, 448], [562, 424], [546, 424]], '#c65b39');
-  for (let i = 0; i < 5; i++) {
-    const a = -Math.PI / 2 + (i - 2) * 0.45;
-    line(ctx, 554, 426, 554 + Math.cos(a) * 26, 426 + Math.sin(a) * 26, '#3d8a4a', 4);
-    circ(ctx, 554 + Math.cos(a) * 28, 426 + Math.sin(a) * 28, 6, '#4da35c');
-  }
-}
-
-function drawFlourSack(ctx, variant) {
-  // Sits on the floor left of the counter... in front of it, bottom-left.
-  poly(ctx, [[76, 534], [168, 534], [158, 472], [86, 472]], '#e8dcc2');
-  ell(ctx, 122, 472, 37, 12, '#f4ecd8');
-  ell(ctx, 122, 470, 28, 8, '#ffffff');
-  text(ctx, 'FLOUR', 122, 508, 17, '#a8895c', 'center', 700, 'Georgia, serif');
-  // Difference: the mouse peeking over the rim.
-  if (variant === 0) {
-    circ(ctx, 106, 458, 9, '#9aa3ad');
-    circ(ctx, 138, 458, 9, '#9aa3ad');
-    circ(ctx, 106, 458, 4.5, '#efb7c4');
-    circ(ctx, 138, 458, 4.5, '#efb7c4');
-    ell(ctx, 122, 468, 17, 12, '#aeb6bf');
-    circ(ctx, 115, 465, 2.6, '#2b2135');
-    circ(ctx, 129, 465, 2.6, '#2b2135');
-    circ(ctx, 122, 472, 3, '#d97b8f');
-  }
-}
-
-function drawStools(ctx) {
-  for (const x of [250, 356, 462]) {
-    ell(ctx, x, 540, 34, 8, 'rgba(60,35,15,0.25)');
-    fillRR(ctx, x - 30, 512, 60, 13, 7, '#c65b39');
-    line(ctx, x - 20, 525, x - 24, 544, '#6e4525', 6);
-    line(ctx, x + 20, 525, x + 24, 544, '#6e4525', 6);
-  }
+  shelfGoods(ctx, twin);
+  chalkboard(ctx, twin);
+  counter(ctx, twin);
+  flourAndMouse(ctx, twin);
+  speckle(ctx, 580, 460, 9001, 440, '#8a5a2a', 0.05);
+  vignette(ctx, 580, 460, 0.13);
 }

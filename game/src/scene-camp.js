@@ -1,343 +1,238 @@
-// Scene 5 — Mountain Camp Night. Seven differences: the moon's phase,
-// the owl's eyes, the tent window's shape, one firefly, the backpack
-// pocket, a star from the constellation, and a mushroom on the log.
-import { grad, fillRR, circ, ell, poly, line, shadow, speckle, star, rng } from './art.js';
+// Scene 5 — Mountain Camp Night (7 differences).
+// Variant 0 original, variant 1 twin; each `if (twin)` is one change.
 
-export const camp = {
-  id: 'camp',
-  diffs: [
-    { x: 512, y: 86, r: 29, label: 'The moon changed phase' },
-    { x: 98, y: 152, r: 23, label: 'The owl closed its eyes' },
-    { x: 198, y: 358, r: 25, label: 'The tent window changed shape' },
-    { x: 454, y: 302, r: 21, label: 'A firefly is missing' },
-    { x: 358, y: 479, r: 21, label: 'The backpack pocket changed colour' },
-    { x: 302, y: 98, r: 21, label: 'A star left the constellation' },
-    { x: 502, y: 488, r: 21, label: 'A mushroom is missing from the log' },
-  ],
-  draw(ctx, variant, t) {
-    grad(ctx, 0, 0, 604, 380, '#141b3d', '#2c3a6b');
-    speckle(ctx, 0, 0, 604, 300, 170, 'rgba(255,250,230,0.85)', 97, 1.5);
-    // Milky way band.
-    speckle(ctx, 60, 10, 420, 130, 130, 'rgba(200,215,255,0.35)', 101, 2.4);
-    drawConstellation(ctx, variant);
-    drawMoon(ctx, variant);
-    drawPeaks(ctx);
-    drawPines(ctx);
-    grad(ctx, 0, 400, 604, 144, '#1e3a3a', '#142b2b');
-    speckle(ctx, 0, 410, 604, 130, 90, 'rgba(120,200,160,0.16)', 103, 2);
-    drawOwl(ctx, variant, t);
-    drawTent(ctx, variant);
-    drawFire(ctx, t);
-    drawBackpack(ctx, variant);
-    drawLogAndMushrooms(ctx, variant);
-    drawFireflies(ctx, variant, t);
-    drawLantern(ctx, t);
-  },
-};
+import { vgrad, fillRR, circle, ellipse, poly, line, glow, speckle, vignette, star, seeded } from './art.js';
 
-function drawConstellation(ctx, variant) {
-  const stars = [[196, 72], [232, 88], [268, 82], [302, 98], [330, 124], [318, 152], [284, 146]];
-  ctx.strokeStyle = 'rgba(190,210,255,0.4)';
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  stars.forEach(([x, y], i) => {
-    // Difference: the fourth star, and its two links, are gone.
-    if (variant === 1 && i === 3) return;
-    if (i === 0 || (variant === 1 && i === 4)) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-  stars.forEach(([x, y], i) => {
-    if (variant === 1 && i === 3) return;
-    star(ctx, x, y, i === 3 ? 8 : 6, '#fff6d8');
-  });
-}
-
-function drawMoon(ctx, variant) {
-  circ(ctx, 512, 86, 52, 'rgba(255,240,200,0.14)');
-  circ(ctx, 512, 86, 36, '#f7ead2');
-  circ(ctx, 500, 74, 7, 'rgba(200,180,150,0.5)');
-  circ(ctx, 524, 98, 5.5, 'rgba(200,180,150,0.45)');
-  circ(ctx, 518, 68, 4, 'rgba(200,180,150,0.4)');
-  // Difference: a shadow bites the other side, fuller becomes crescent.
-  ctx.fillStyle = '#1a2450';
-  ctx.beginPath();
-  if (variant === 0) ctx.arc(492, 78, 31, 0, Math.PI * 2);
-  else ctx.arc(536, 80, 32, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawPeaks(ctx) {
-  poly(ctx, [[-20, 400], [110, 238], [240, 400]], '#33477e');
-  poly(ctx, [[82, 276], [110, 238], [140, 278], [122, 268], [108, 282], [96, 266]], '#e8eef8');
-  poly(ctx, [[170, 400], [320, 208], [470, 400]], '#2b3d70');
-  poly(ctx, [[282, 254], [320, 208], [360, 256], [338, 244], [318, 262], [300, 242]], '#eef3fb');
-  poly(ctx, [[400, 400], [520, 262], [630, 400]], '#33477e');
-  poly(ctx, [[494, 296], [520, 262], [548, 298], [530, 288], [518, 302], [506, 286]], '#e8eef8');
-}
+export const DIFFS = [
+  { x: 492, y: 78, r: 30, label: 'the phase of the moon' },
+  { x: 96, y: 176, r: 28, label: "the owl's eyes" },
+  { x: 202, y: 336, r: 28, label: 'the tent window light' },
+  { x: 392, y: 252, r: 22, label: 'a firefly by the pines' },
+  { x: 450, y: 396, r: 26, label: 'the backpack pocket' },
+  { x: 196, y: 84, r: 26, label: 'a star in the constellation' },
+  { x: 140, y: 420, r: 24, label: 'the spotted mushroom' },
+];
 
 function pine(ctx, x, y, s, color) {
-  poly(ctx, [[x, y - 74 * s], [x - 24 * s, y - 30 * s], [x + 24 * s, y - 30 * s]], color);
-  poly(ctx, [[x, y - 56 * s], [x - 29 * s, y - 8 * s], [x + 29 * s, y - 8 * s]], color);
-  poly(ctx, [[x, y - 38 * s], [x - 34 * s, y + 14 * s], [x + 34 * s, y + 14 * s]], color);
-  ctx.fillStyle = '#3a2a20';
-  ctx.fillRect(x - 4 * s, y + 12 * s, 8 * s, 14 * s);
+  poly(ctx, [[x - 6 * s, y], [x + 6 * s, y], [x + 4 * s, y - 34 * s], [x - 4 * s, y - 34 * s]], '#4a3423');
+  for (let i = 0; i < 3; i++) {
+    const w = (52 - i * 13) * s;
+    const top = y - (46 + i * 34) * s;
+    poly(ctx, [[x - w, top + 44 * s], [x + w, top + 44 * s], [x, top]], color);
+  }
 }
 
-function drawPines(ctx) {
-  const back = [[26, 402, 1.15], [84, 396, 0.9], [150, 404, 1.25], [452, 400, 1.1], [520, 396, 0.95], [578, 404, 1.2]];
-  for (const [x, y, s] of back) pine(ctx, x, y, s, '#1c3a44');
-  const front = [[8, 452, 1.5], [596, 456, 1.55]];
-  for (const [x, y, s] of front) pine(ctx, x, y, s, '#122c33');
-}
-
-function drawOwl(ctx, variant, t) {
-  // Branch reaching in from the left pine.
-  ctx.strokeStyle = '#3a2a20';
-  ctx.lineWidth = 11;
+function owl(ctx, twin) {
+  // Branch, then the owl with its very round eyes.
+  ctx.strokeStyle = '#4a3423';
+  ctx.lineWidth = 9;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(-6, 196);
-  ctx.quadraticCurveTo(60, 182, 132, 188);
+  ctx.moveTo(28, 238);
+  ctx.quadraticCurveTo(96, 224, 168, 234);
   ctx.stroke();
-  line(ctx, 60, 186, 44, 164, '#3a2a20', 6);
-  for (const [x, y] of [[30, 178], [58, 170], [118, 180]]) {
-    ell(ctx, x, y, 13, 8, '#1e4a44', 0.4);
-    ell(ctx, x + 10, y + 6, 11, 7, '#26594f', -0.3);
-  }
-  const blink = variant === 1 ? 1 : (Math.sin(t * 0.7) > 0.985 ? 1 : 0);
-  shadow(ctx, 98, 196, 26, 6, 0.25);
-  ell(ctx, 98, 152, 25, 31, '#8a6a4a');
-  ell(ctx, 98, 160, 17, 21, '#d9c39a');
+  ellipse(ctx, 96, 200, 30, 36, '#8a6a4a');
+  ellipse(ctx, 96, 212, 20, 24, '#d8c0a0');
   for (let i = 0; i < 3; i++) {
-    ctx.strokeStyle = 'rgba(120,90,55,0.6)';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = 'rgba(110,80,50,0.6)';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(98, 150 + i * 11, 10 - i * 1.5, Math.PI * 0.2, Math.PI * 0.8);
+    ctx.arc(96, 198 + i * 12, 12, 0.3, Math.PI - 0.3);
     ctx.stroke();
   }
-  poly(ctx, [[78, 130], [84, 114], [92, 128]], '#8a6a4a');
-  poly(ctx, [[104, 128], [112, 114], [118, 130]], '#8a6a4a');
-  circ(ctx, 88, 140, 10.5, '#f4e8d0');
-  circ(ctx, 108, 140, 10.5, '#f4e8d0');
-  // Difference: wide amber eyes, or closed lids.
-  if (blink) {
-    ctx.strokeStyle = '#4a3525';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath(); ctx.arc(88, 138, 6, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
-    ctx.beginPath(); ctx.arc(108, 138, 6, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  circle(ctx, 96, 172, 26, '#9a7a55');
+  poly(ctx, [[76, 156], [72, 138], [90, 150]], '#8a6a4a');
+  poly(ctx, [[116, 156], [120, 138], [102, 150]], '#8a6a4a');
+  circle(ctx, 85, 170, 11, '#fdf6e3');
+  circle(ctx, 107, 170, 11, '#fdf6e3');
+  if (!twin) {
+    circle(ctx, 85, 170, 5.5, '#2b2118');
+    circle(ctx, 107, 170, 5.5, '#2b2118');
+    circle(ctx, 87, 168, 1.8, '#ffffff');
+    circle(ctx, 109, 168, 1.8, '#ffffff');
   } else {
-    circ(ctx, 88, 140, 5.6, '#f2a541');
-    circ(ctx, 108, 140, 5.6, '#f2a541');
-    circ(ctx, 88, 140, 2.8, '#1c1420');
-    circ(ctx, 108, 140, 2.8, '#1c1420');
-    circ(ctx, 86.4, 138.4, 1.3, '#ffffff');
-    circ(ctx, 106.4, 138.4, 1.3, '#ffffff');
+    // Twin owl is fast asleep.
+    ctx.strokeStyle = '#2b2118';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(85, 168, 6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(107, 168, 6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   }
-  poly(ctx, [[94, 150], [102, 150], [98, 157]], '#e08a3c');
-  ell(ctx, 74, 152, 9, 20, '#77572f', 0.25);
-  ell(ctx, 122, 152, 9, 20, '#77572f', -0.25);
-  line(ctx, 88, 182, 88, 190, '#e08a3c', 4);
-  line(ctx, 108, 182, 108, 190, '#e08a3c', 4);
+  poly(ctx, [[91, 180], [101, 180], [96, 188]], '#d9a441');
+  ellipse(ctx, 68, 202, 10, 24, '#7a5a3e', 0.25);
+  ellipse(ctx, 124, 202, 10, 24, '#7a5a3e', -0.25);
+  line(ctx, 86, 234, 86, 240, '#d9a441', 3);
+  line(ctx, 106, 234, 106, 240, '#d9a441', 3);
 }
 
-function drawTent(ctx, variant) {
-  shadow(ctx, 198, 486, 128, 14, 0.3);
-  // Guy ropes and pegs.
-  line(ctx, 104, 392, 58, 478, 'rgba(230,220,200,0.6)', 2.4);
-  line(ctx, 292, 392, 340, 478, 'rgba(230,220,200,0.6)', 2.4);
-  circ(ctx, 58, 480, 4, '#c9b18a');
-  circ(ctx, 340, 480, 4, '#c9b18a');
-  // Dome tent, warm from the lantern inside.
-  ctx.beginPath();
-  ctx.moveTo(84, 484);
-  ctx.quadraticCurveTo(92, 330, 198, 318);
-  ctx.quadraticCurveTo(304, 330, 312, 484);
-  ctx.closePath();
-  const g = ctx.createLinearGradient(84, 318, 312, 484);
-  g.addColorStop(0, '#e8763a');
-  g.addColorStop(1, '#c65b39');
-  ctx.fillStyle = g;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(120,50,25,0.55)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(198, 318);
-  ctx.quadraticCurveTo(160, 400, 152, 484);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(198, 318);
-  ctx.quadraticCurveTo(238, 400, 246, 484);
-  ctx.stroke();
-  // Door, half open with light spilling out.
-  poly(ctx, [[176, 484], [198, 392], [222, 484]], '#7a3a20');
-  poly(ctx, [[186, 484], [198, 410], [212, 484]], '#ffd98a');
-  // Difference: round window or triangular window.
-  if (variant === 0) {
-    circ(ctx, 198, 358, 17, '#ffe9b0');
-    ctx.strokeStyle = '#7a3a20';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(198, 358, 17, 0, Math.PI * 2); ctx.stroke();
-    line(ctx, 181, 358, 215, 358, '#7a3a20', 3);
-  } else {
-    poly(ctx, [[198, 338], [220, 376], [176, 376]], '#ffe9b0', '#7a3a20');
-    line(ctx, 198, 344, 198, 376, '#7a3a20', 3);
-  }
-  // Bunting across the tent front.
-  const flagColors = ['#f2a541', '#1f7a72', '#ef7fa8', '#4a6fa5', '#f2a541'];
-  ctx.strokeStyle = 'rgba(60,35,20,0.7)';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(108, 380);
-  ctx.quadraticCurveTo(198, 408, 290, 380);
-  ctx.stroke();
-  flagColors.forEach((c, i) => {
-    const x = 132 + i * 34;
-    const y = 392 + Math.sin((i / 4) * Math.PI) * 8;
-    poly(ctx, [[x - 10, y], [x + 10, y], [x, y + 18]], c);
-  });
-  // Groundsheet and a pair of boots by the door.
-  ell(ctx, 198, 488, 122, 12, '#14554f');
-  fillRR(ctx, 238, 462, 15, 24, 5, '#5d3a20');
-  fillRR(ctx, 238, 478, 24, 10, 5, '#5d3a20');
-  fillRR(ctx, 268, 462, 15, 24, 5, '#6e4525');
-  fillRR(ctx, 268, 478, 24, 10, 5, '#6e4525');
-}
-
-function drawFire(ctx, t) {
-  shadow(ctx, 448, 500, 76, 12, 0.3);
-  circ(ctx, 448, 452, 74, 'rgba(255,150,70,0.14)');
-  // Stone ring.
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
-    ell(ctx, 448 + Math.cos(a) * 52, 486 + Math.sin(a) * 15, 13, 9, '#5a6472');
-  }
-  // Logs.
+function tent(ctx, twin) {
+  // Ridge tent with a glowing (or dark) window.
+  poly(ctx, [[150, 404], [330, 404], [240, 252]], '#c65b39');
+  poly(ctx, [[240, 252], [330, 404], [240, 404]], '#b54e30');
+  poly(ctx, [[206, 404], [274, 404], [240, 306]], '#7a3420');
+  poly(ctx, [[240, 306], [274, 404], [240, 404]], '#8a3e26');
+  line(ctx, 240, 252, 240, 404, 'rgba(90,40,20,0.5)', 3);
+  line(ctx, 150, 404, 108, 430, 'rgba(230,220,200,0.6)', 2);
+  line(ctx, 330, 404, 372, 430, 'rgba(230,220,200,0.6)', 2);
+  circle(ctx, 108, 432, 4, '#d8c8a8');
+  circle(ctx, 372, 432, 4, '#d8c8a8');
+  // Window on the left slope.
   ctx.save();
-  ctx.translate(448, 484);
-  for (const rot of [-0.5, 0.15, 0.65]) {
-    ctx.save();
-    ctx.rotate(rot);
-    fillRR(ctx, -42, -8, 84, 16, 8, '#6e4525');
-    circ(ctx, 40, 0, 8, '#c99a5e');
-    circ(ctx, 40, 0, 4.5, '#a87c44');
-    ctx.restore();
+  ctx.translate(202, 336);
+  ctx.rotate(-0.34);
+  if (!twin) {
+    glow(ctx, 0, 0, 40, 'rgba(255,206,110,0.55)');
+    fillRR(ctx, -17, -14, 34, 28, 5, '#ffd968');
+    ctx.fillStyle = '#8a5a2a';
+    ctx.fillRect(-2, -14, 4, 28);
+    ctx.fillRect(-17, -2, 34, 4);
+  } else {
+    fillRR(ctx, -17, -14, 34, 28, 5, '#4a3a34');
+    ctx.fillStyle = '#33261f';
+    ctx.fillRect(-2, -14, 4, 28);
+    ctx.fillRect(-17, -2, 34, 4);
   }
   ctx.restore();
-  // Flames, same flicker in both panels.
-  const flick = Math.sin(t * 9) * 3 + Math.sin(t * 15.7) * 2;
-  flame(ctx, 448, 486, 34, 78 + flick, '#e4572e');
-  flame(ctx, 448, 486, 24, 58 + flick * 0.7, '#f28c3a');
-  flame(ctx, 448, 486, 14, 38 + flick * 0.5, '#ffd95e');
-  // Sparks rising on a loop.
-  const rand = rng(109);
-  for (let i = 0; i < 14; i++) {
-    const phase = (t * 0.24 + rand()) % 1;
-    const x = 448 + (rand() - 0.5) * 44 + Math.sin(phase * 9 + i) * 7;
-    const y = 452 - phase * 96;
-    circ(ctx, x, y, 2.2 * (1 - phase) + 0.6, `rgba(255,190,90,${0.9 * (1 - phase)})`);
+  // Flag on the ridge pole.
+  line(ctx, 240, 252, 240, 224, '#d8c8a8', 3);
+  poly(ctx, [[240, 224], [266, 231], [240, 240]], '#d9a441');
+}
+
+function campfire(ctx) {
+  glow(ctx, 392, 392, 96, 'rgba(255,160,70,0.45)');
+  ellipse(ctx, 392, 424, 56, 13, '#3a2e28');
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI;
+    circle(ctx, 392 + Math.cos(a) * 48, 424 - Math.sin(a) * 8, 8, '#6b5a4e');
   }
-  // Marshmallow on a stick, resting on a stone.
-  line(ctx, 392, 508, 438, 452, '#a8895c', 3.4);
-  fillRR(ctx, 432, 440, 17, 15, 6, '#fdf6e9');
-  ell(ctx, 440, 452, 8, 4, '#e8b04b');
-  // Enamel mugs on the sitting log.
-  fillRR(ctx, 352, 486, 22, 20, 4, '#d64541');
-  ctx.beginPath(); ctx.arc(376, 496, 7, -Math.PI / 2, Math.PI / 2);
-  ctx.strokeStyle = '#d64541'; ctx.lineWidth = 4; ctx.stroke();
-  fillRR(ctx, 520, 486, 22, 20, 4, '#1f7a72');
-  ctx.beginPath(); ctx.arc(518, 496, 7, Math.PI / 2, Math.PI * 1.5);
-  ctx.strokeStyle = '#1f7a72'; ctx.lineWidth = 4; ctx.stroke();
-}
-
-function flame(ctx, x, y, w, h, color) {
-  ctx.beginPath();
-  ctx.moveTo(x - w / 2, y);
-  ctx.quadraticCurveTo(x - w / 2, y - h * 0.55, x, y - h);
-  ctx.quadraticCurveTo(x + w / 2, y - h * 0.55, x + w / 2, y);
-  ctx.quadraticCurveTo(x, y + 8, x - w / 2, y);
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function drawBackpack(ctx, variant) {
-  shadow(ctx, 358, 512, 42, 9, 0.3);
-  fillRR(ctx, 326, 430, 64, 80, 20, '#4a6fa5');
-  fillRR(ctx, 326, 430, 64, 26, 13, '#3c5c8a');
-  // Difference: the front pocket.
-  fillRR(ctx, 340, 462, 36, 34, 10, variant === 0 ? '#e4572e' : '#1f7a72');
-  line(ctx, 340, 474, 376, 474, 'rgba(40,30,50,0.45)', 3);
-  circ(ctx, 358, 474, 3.4, '#f2d06b');
-  // Rolled sleeping mat on top, straps down the sides.
-  fillRR(ctx, 320, 408, 76, 24, 12, '#8e4585');
-  ell(ctx, 396, 420, 10, 12, '#b06ab0');
-  ell(ctx, 396, 420, 5, 7, '#8e4585');
-  line(ctx, 338, 432, 338, 508, 'rgba(40,30,50,0.4)', 5);
-  line(ctx, 378, 432, 378, 508, 'rgba(40,30,50,0.4)', 5);
-  // Water bottle in the side pocket.
-  fillRR(ctx, 392, 462, 17, 40, 7, '#7fc4d8');
-  fillRR(ctx, 396, 452, 9, 12, 3, '#4a90b8');
-}
-
-function drawLogAndMushrooms(ctx, variant) {
-  // Sitting log right of the fire.
-  fillRR(ctx, 478, 500, 112, 26, 13, '#6e4525');
-  ell(ctx, 590, 513, 13, 13, '#c99a5e');
-  ell(ctx, 590, 513, 7, 7, '#a87c44');
-  line(ctx, 492, 508, 576, 508, 'rgba(50,30,15,0.5)', 3);
-  line(ctx, 492, 518, 576, 518, 'rgba(50,30,15,0.4)', 3);
-  // Mushrooms clustered at its left end. Difference: the middle one.
-  mushroom(ctx, 486, 502, 1);
-  if (variant === 0) mushroom(ctx, 502, 496, 1.25);
-  mushroom(ctx, 518, 503, 0.85);
-  // A guitar leaning on the log.
   ctx.save();
-  ctx.translate(556, 462);
-  ctx.rotate(0.32);
-  ell(ctx, 0, 22, 24, 20, '#c9823e');
-  ell(ctx, 0, 2, 18, 16, '#d99a4e');
-  circ(ctx, 0, 10, 8, '#4a2c18');
-  fillRR(ctx, -5, -52, 10, 46, 4, '#8a5a33');
-  fillRR(ctx, -8, -66, 16, 16, 4, '#6e4525');
+  ctx.translate(392, 414);
+  ctx.rotate(0.5);
+  fillRR(ctx, -34, -6, 68, 12, 6, '#5d3a22');
   ctx.restore();
+  ctx.save();
+  ctx.translate(392, 414);
+  ctx.rotate(-0.45);
+  fillRR(ctx, -34, -6, 68, 12, 6, '#6e462a');
+  ctx.restore();
+  // Layered flames.
+  poly(ctx, [[368, 414], [392, 352], [416, 414]], '#e86a2e');
+  poly(ctx, [[378, 414], [392, 368], [406, 414]], '#f49a3a');
+  poly(ctx, [[385, 414], [392, 384], [399, 414]], '#ffd968');
+  for (let i = 0; i < 6; i++) {
+    circle(ctx, 376 + (i * 7) % 34, 352 - i * 13, 2.2, 'rgba(255,190,90,0.9)');
+  }
+  // Kettle on a tripod and a log seat.
+  line(ctx, 352, 414, 392, 336, '#4a3423', 4);
+  line(ctx, 432, 414, 392, 336, '#4a3423', 4);
+  line(ctx, 392, 336, 392, 356, '#2e2015', 3);
+  ellipse(ctx, 392, 368, 15, 12, '#3e4a52');
+  poly(ctx, [[378, 364], [364, 356], [378, 374]], '#3e4a52');
+  fillRR(ctx, 288, 420, 76, 18, 9, '#6e4a2f');
+  ellipse(ctx, 288, 429, 8, 9, '#c9a86a');
+  ellipse(ctx, 364, 429, 8, 9, '#c9a86a');
 }
 
-function mushroom(ctx, x, y, s) {
-  fillRR(ctx, x - 4 * s, y - 12 * s, 8 * s, 13 * s, 3 * s, '#f4ecd8');
+function backpack(ctx, twin) {
+  fillRR(ctx, 424, 352, 52, 64, 16, '#3e6b5e');
+  fillRR(ctx, 424, 352, 52, 20, 10, '#35604f');
+  if (!twin) {
+    fillRR(ctx, 434, 384, 32, 26, 7, '#d9a441');
+    ctx.fillStyle = '#b57e2a';
+    ctx.fillRect(434, 384, 32, 7);
+    circle(ctx, 450, 397, 4, '#7a5a1e');
+  }
+  line(ctx, 436, 352, 436, 336, '#2e4a3e', 5);
+  line(ctx, 464, 352, 464, 336, '#2e4a3e', 5);
+  ctx.strokeStyle = '#2e4a3e';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.arc(x, y - 11 * s, 13 * s, Math.PI, 0);
-  ctx.fillStyle = '#d64541';
-  ctx.fill();
-  circ(ctx, x - 5 * s, y - 17 * s, 2.6 * s, '#fdf6e9');
-  circ(ctx, x + 4 * s, y - 20 * s, 2.2 * s, '#fdf6e9');
-  circ(ctx, x + 7 * s, y - 13 * s, 1.8 * s, '#fdf6e9');
-}
-
-function drawFireflies(ctx, variant, t) {
-  const spots = [[120, 356], [330, 330], [454, 302], [548, 352], [262, 392], [70, 420]];
-  spots.forEach(([x, y], i) => {
-    // Difference: the bright one over the clearing.
-    if (variant === 1 && i === 2) return;
-    const driftX = Math.sin(t * 0.8 + i * 2.1) * 9;
-    const driftY = Math.cos(t * 1.1 + i * 1.6) * 6;
-    const pulse = 0.55 + 0.45 * Math.sin(t * 2.4 + i * 2.4);
-    circ(ctx, x + driftX, y + driftY, 11, `rgba(255,240,150,${0.22 * pulse})`);
-    circ(ctx, x + driftX, y + driftY, 3.4, `rgba(255,246,180,${0.55 + 0.45 * pulse})`);
-  });
-}
-
-function drawLantern(ctx, t) {
-  // On a stump left of the tent.
-  fillRR(ctx, 40, 486, 44, 40, 8, '#6e4525');
-  ell(ctx, 62, 488, 22, 8, '#c99a5e');
-  ell(ctx, 62, 488, 12, 4.5, '#a87c44');
-  circ(ctx, 62, 452, 40 + Math.sin(t * 3.1) * 2, 'rgba(255,205,110,0.16)');
-  fillRR(ctx, 48, 428, 28, 40, 8, '#2b2135');
-  fillRR(ctx, 53, 434, 18, 28, 6, '#ffd98a');
-  flame(ctx, 62, 458, 11, 20 + Math.sin(t * 8) * 2, '#f28c3a');
-  ctx.beginPath();
-  ctx.arc(62, 428, 13, Math.PI, 0);
-  ctx.strokeStyle = '#2b2135';
-  ctx.lineWidth = 4;
+  ctx.arc(450, 336, 14, Math.PI, 0);
   ctx.stroke();
+  // Bedroll on top.
+  fillRR(ctx, 420, 318, 60, 20, 10, '#7a6ba8');
+  ellipse(ctx, 480, 328, 8, 10, '#9a8ac8');
+  line(ctx, 438, 318, 438, 338, '#5d4e8a', 4);
+  line(ctx, 462, 318, 462, 338, '#5d4e8a', 4);
+}
+
+export function draw(ctx, twin) {
+  vgrad(ctx, 0, 0, 580, 460, [[0, '#141c3a'], [0.55, '#26325e'], [0.8, '#3a4470'], [1, '#2e3a2e']]);
+  // Stars, seeded so both skies match.
+  const rnd = seeded(20261215);
+  for (let i = 0; i < 110; i++) {
+    const x = rnd() * 580;
+    const y = rnd() * 240;
+    const r = 0.8 + rnd() * 1.6;
+    circle(ctx, x, y, r, 'rgba(255,246,220,' + (0.35 + rnd() * 0.6) + ')');
+  }
+  // A little constellation; one star is missing in the twin.
+  const cons = [[150, 110], [178, 88], [196, 84], [224, 96], [248, 76]];
+  ctx.strokeStyle = 'rgba(200,215,255,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  cons.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+  ctx.stroke();
+  cons.forEach(([x, y], i) => {
+    if (twin && i === 2) return;
+    star(ctx, x, y, 7, '#fff3c8', 4);
+  });
+  // Moon: full, or a crescent in the twin.
+  glow(ctx, 492, 78, 84, 'rgba(240,235,200,0.4)');
+  circle(ctx, 492, 78, 34, '#f4ecd2');
+  circle(ctx, 480, 68, 7, 'rgba(200,190,160,0.7)');
+  circle(ctx, 504, 90, 5, 'rgba(200,190,160,0.7)');
+  circle(ctx, 498, 62, 4, 'rgba(200,190,160,0.6)');
+  if (twin) circle(ctx, 512, 68, 30, '#1a2347');
+  // Mountain ridges with snow.
+  poly(ctx, [[0, 300], [120, 196], [220, 268], [330, 178], [450, 262], [580, 206], [580, 340], [0, 340]], '#2c3860');
+  poly(ctx, [[104, 214], [120, 196], [138, 216], [126, 210], [116, 220]], '#e8ecf4');
+  poly(ctx, [[312, 198], [330, 178], [350, 200], [338, 192], [326, 204]], '#e8ecf4');
+  poly(ctx, [[0, 340], [160, 272], [320, 330], [470, 282], [580, 322], [580, 460], [0, 460]], '#22301f');
+  // Meadow floor.
+  vgrad(ctx, 0, 380, 580, 80, [[0, '#2e4426'], [1, '#1e3018']]);
+  pine(ctx, 52, 392, 1.25, '#1c3320');
+  pine(ctx, 540, 386, 1.35, '#1c3320');
+  pine(ctx, 492, 360, 0.9, '#24402a');
+  pine(ctx, 112, 366, 0.8, '#24402a');
+  owl(ctx, twin);
+  tent(ctx, twin);
+  campfire(ctx);
+  backpack(ctx, twin);
+  // Fireflies; one bright one is twin-only... no, original-only.
+  const flies = [[356, 300], [428, 286], [330, 348], [470, 322], [120, 330]];
+  for (const [x, y] of flies) {
+    glow(ctx, x, y, 14, 'rgba(220,255,150,0.5)');
+    circle(ctx, x, y, 3, '#eaffb0');
+  }
+  if (!twin) {
+    glow(ctx, 392, 252, 20, 'rgba(220,255,150,0.65)');
+    circle(ctx, 392, 252, 4, '#f4ffc8');
+  }
+  // Mushrooms by the log; the big spotted one vanishes in the twin.
+  if (!twin) {
+    fillRR(ctx, 132, 416, 16, 22, 6, '#f2e4c8');
+    ctx.fillStyle = '#c63a2e';
+    ctx.beginPath();
+    ctx.arc(140, 418, 24, Math.PI, 0);
+    ctx.fill();
+    circle(ctx, 128, 406, 4.5, '#fdf6e3');
+    circle(ctx, 146, 400, 5.5, '#fdf6e3');
+    circle(ctx, 156, 412, 3.5, '#fdf6e3');
+  }
+  fillRR(ctx, 182, 430, 10, 14, 4, '#f2e4c8');
+  ctx.fillStyle = '#c98a4a';
+  ctx.beginPath();
+  ctx.arc(187, 432, 14, Math.PI, 0);
+  ctx.fill();
+  // Grass tufts.
+  ctx.strokeStyle = 'rgba(120,170,90,0.7)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 22; i++) {
+    const x = 20 + ((i * 53) % 540);
+    const y = 424 + ((i * 29) % 30);
+    line(ctx, x, y, x - 4, y - 10, 'rgba(120,170,90,0.7)', 2);
+    line(ctx, x, y, x + 4, y - 12, 'rgba(120,170,90,0.7)', 2);
+  }
+  speckle(ctx, 580, 460, 31337, 380, '#0c1226', 0.08);
+  vignette(ctx, 580, 460, 0.2);
 }

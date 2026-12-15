@@ -1,242 +1,153 @@
-// Scene 2 — Harbor at Dusk. Five differences: a lighthouse band repainted,
-// a star gone from the big sail, one gull too many, a lantern gone dark,
-// and the little boat flying the wrong flag.
-import { grad, fillRR, circ, ell, poly, line, shadow, speckle, cloud, star, rng } from './art.js';
+// Scene 2 — Harbor at Dusk (5 differences).
+// Variant 0 original, variant 1 twin; each `if (twin)` is one change.
 
-export const harbor = {
-  id: 'harbor',
-  diffs: [
-    { x: 502, y: 253, r: 27, label: 'The lighthouse lost a red band' },
-    { x: 222, y: 322, r: 27, label: 'The star is missing from the big sail' },
-    { x: 118, y: 108, r: 24, label: 'There is one gull too many' },
-    { x: 332, y: 448, r: 23, label: 'One dock lantern has gone dark' },
-    { x: 402, y: 262, r: 22, label: 'The little boat flies a different flag' },
-  ],
-  draw(ctx, variant, t) {
-    grad(ctx, 0, 0, 604, 330, '#3d2c5e', '#c65b6e');
-    grad(ctx, 0, 200, 604, 140, 'rgba(242,140,80,0)', 'rgba(242,140,80,0.55)');
-    speckle(ctx, 0, 0, 604, 150, 70, 'rgba(255,240,210,0.7)', 31, 1.4);
-    // The low sun and its halo.
-    circ(ctx, 238, 318, 74, 'rgba(255,170,90,0.28)');
-    circ(ctx, 238, 318, 46, '#ffb45e');
-    circ(ctx, 238, 318, 38, '#ffd95e');
-    cloud(ctx, 110, 70, 1.1, 'rgba(90,60,110,0.85)');
-    cloud(ctx, 330, 52, 0.9, 'rgba(90,60,110,0.8)');
-    cloud(ctx, 470, 96, 0.8, 'rgba(120,70,105,0.85)');
-    cloud(ctx, 180, 140, 0.7, 'rgba(200,110,110,0.75)');
-    drawGulls(ctx, variant, t);
-    // Far headland.
-    poly(ctx, [[0, 330], [0, 288], [90, 262], [180, 292], [250, 330]], '#4a3566');
-    poly(ctx, [[604, 330], [604, 300], [540, 276], [470, 330]], '#4a3566');
-    drawSea(ctx, t);
-    drawLighthouse(ctx, variant, t);
-    drawBoats(ctx, variant, t);
-    drawDock(ctx, variant, t);
-  },
-};
+import { vgrad, fillRR, circle, ellipse, poly, line, glow, speckle, vignette, star } from './art.js';
 
-function gull(ctx, x, y, s, flap) {
-  const lift = Math.sin(flap) * 4 * s;
-  ctx.strokeStyle = '#f4ead8';
-  ctx.lineWidth = 3 * s;
+export const DIFFS = [
+  { x: 492, y: 150, r: 28, label: 'a stripe on the lighthouse' },
+  { x: 196, y: 268, r: 26, label: 'the star on the sail' },
+  { x: 330, y: 92, r: 26, label: 'a gull in the sky' },
+  { x: 96, y: 330, r: 24, label: 'the dock lantern' },
+  { x: 392, y: 214, r: 24, label: 'the flag on the mast' },
+];
+
+function gull(ctx, x, y, s, color) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(x - 14 * s, y + lift);
-  ctx.quadraticCurveTo(x - 5 * s, y - 6 * s, x, y);
-  ctx.quadraticCurveTo(x + 5 * s, y - 6 * s, x + 14 * s, y + lift);
+  ctx.arc(x - s * 0.55, y, s * 0.55, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + s * 0.55, y, s * 0.55, Math.PI * 1.08, Math.PI * 1.92);
   ctx.stroke();
 }
 
-function drawGulls(ctx, variant, t) {
-  gull(ctx, 70, 150, 0.9, t * 3);
-  gull(ctx, 150, 178, 0.7, t * 3 + 1.4);
-  gull(ctx, 392, 128, 0.8, t * 3 + 2.6);
-  gull(ctx, 452, 168, 0.6, t * 3 + 0.7);
-  // Difference: a fifth gull joins the flock.
-  if (variant === 1) gull(ctx, 118, 108, 0.95, t * 3 + 2.0);
+function boat(ctx, x, y, s, hull, sail, twin, starred) {
+  line(ctx, x, y, x, y - 108 * s, '#4a3423', 4);
+  poly(ctx, [[x + 4, y - 104 * s], [x + 4, y - 16 * s], [x + 62 * s, y - 16 * s]], sail);
+  poly(ctx, [[x - 4, y - 88 * s], [x - 4, y - 16 * s], [x - 46 * s, y - 16 * s]], '#e8dcc2');
+  if (starred && !twin) star(ctx, x + 24 * s, y - 52 * s, 13 * s, '#c65b39');
+  if (starred && twin) circle(ctx, x + 24 * s, y - 52 * s, 10 * s, '#3e6b7e');
+  poly(ctx, [[x - 58 * s, y], [x + 70 * s, y], [x + 50 * s, y + 24 * s], [x - 38 * s, y + 24 * s]], hull);
+  ctx.fillStyle = 'rgba(255,246,227,0.85)';
+  ctx.fillRect(x - 58 * s, y, 128 * s, 5 * s);
+  circle(ctx, x - 22 * s, y + 12 * s, 5 * s, '#fdf6e3');
+  circle(ctx, x + 2 * s, y + 12 * s, 5 * s, '#fdf6e3');
+  circle(ctx, x + 26 * s, y + 12 * s, 5 * s, '#fdf6e3');
 }
 
-function drawSea(ctx, t) {
-  grad(ctx, 0, 330, 604, 214, '#7a4a72', '#2e3a63');
-  // Sun path on the water.
-  const rand = rng(47);
-  for (let i = 0; i < 46; i++) {
-    const y = 338 + rand() * 150;
-    const spread = 26 + (y - 330) * 0.55;
-    const x = 238 + (rand() - 0.5) * 2 * spread;
-    const w = 12 + rand() * 30;
-    const shimmer = 0.35 + 0.3 * Math.sin(t * 2.4 + i * 1.7);
-    ctx.fillStyle = `rgba(255,190,110,${Math.max(0.08, shimmer)})`;
-    ctx.fillRect(x - w / 2, y, w, 3);
+function lantern(ctx, x, y, lit) {
+  line(ctx, x, y - 44, x, y - 14, '#3a2a1c', 5);
+  fillRR(ctx, x - 13, y - 16, 26, 34, 4, '#3a2a1c');
+  if (lit) {
+    glow(ctx, x, y + 1, 44, 'rgba(255,196,96,0.5)');
+    fillRR(ctx, x - 9, y - 12, 18, 26, 3, '#ffd968');
+    circle(ctx, x, y + 1, 6, '#fff6d8');
+  } else {
+    fillRR(ctx, x - 9, y - 12, 18, 26, 3, '#5a6a72');
+    line(ctx, x - 9, y - 12, x + 9, y + 14, 'rgba(255,255,255,0.25)', 2);
   }
-  // General wave flecks.
-  const rand2 = rng(53);
-  ctx.fillStyle = 'rgba(220,225,255,0.28)';
-  for (let i = 0; i < 60; i++) {
-    const x = rand2() * 604;
-    const y = 336 + rand2() * 160;
-    ctx.fillRect(x, y, 8 + rand2() * 18, 2.4);
-  }
-  // Lighthouse reflection.
-  for (let i = 0; i < 12; i++) {
-    const y = 356 + i * 11;
-    const w = 34 - i * 1.6 + Math.sin(t * 2 + i) * 5;
-    ctx.fillStyle = i % 2 ? 'rgba(255,240,220,0.20)' : 'rgba(214,69,65,0.20)';
-    ctx.fillRect(502 - w / 2, y, w, 5);
-  }
+  poly(ctx, [[x - 16, y - 16], [x + 16, y - 16], [x, y - 30]], '#2e2015');
 }
 
-function drawLighthouse(ctx, variant, t) {
-  // Rocks.
-  poly(ctx, [[448, 368], [478, 330], [528, 330], [562, 368], [540, 384], [470, 384]], '#3a3350');
-  poly(ctx, [[470, 384], [492, 356], [522, 384]], '#463d5e');
-  ell(ctx, 462, 384, 26, 7, 'rgba(255,255,255,0.35)');
-  ell(ctx, 548, 384, 24, 7, 'rgba(255,255,255,0.3)');
-  // Tower, tapering, in bands. Difference: the middle red band.
-  const bands = ['#d64541', '#fdf6e9', variant === 0 ? '#d64541' : '#fdf6e9', '#fdf6e9', '#d64541'];
-  for (let i = 0; i < 5; i++) {
-    const yTop = 168 + i * 34;
-    const wTop = 30 + i * 4.5;
-    const wBot = 30 + (i + 1) * 4.5;
-    poly(ctx, [[502 - wTop / 2, yTop], [502 + wTop / 2, yTop], [502 + wBot / 2, yTop + 34], [502 - wBot / 2, yTop + 34]], bands[i]);
+function lighthouse(ctx, twin) {
+  // Rocky point and the striped tower.
+  poly(ctx, [[428, 330], [580, 330], [580, 398], [452, 398], [436, 362]], '#5a4a42');
+  poly(ctx, [[452, 398], [580, 398], [580, 430], [470, 430]], '#4a3c34');
+  const bands = ['#fdf6e3', '#c63a2e', '#fdf6e3', '#c63a2e', '#fdf6e3'];
+  for (let i = 0; i < bands.length; i++) {
+    const yTop = 108 + i * 42;
+    const wTop = 30 + i * 3.4;
+    const wBot = 30 + (i + 1) * 3.4;
+    let color = bands[i];
+    if (twin && i === 1) color = '#fdf6e3'; // a red stripe quietly vanishes
+    poly(ctx, [[492 - wTop / 2, yTop], [492 + wTop / 2, yTop],
+               [492 + wBot / 2, yTop + 42], [492 - wBot / 2, yTop + 42]], color);
   }
-  // Door and windows.
-  fillRR(ctx, 494, 306, 16, 28, 7, '#3a2c28');
-  circ(ctx, 502, 196, 6, '#ffd95e');
-  circ(ctx, 502, 264, 6, '#3d2c5e');
-  // Gallery and lamp room, beam sweeping slowly.
-  fillRR(ctx, 474, 158, 56, 10, 4, '#2b2135');
-  for (let i = 0; i < 6; i++) line(ctx, 480 + i * 9, 158, 480 + i * 9, 146, '#2b2135', 2.6);
-  const beam = Math.sin(t * 0.45) * 0.35;
+  fillRR(ctx, 470, 96, 44, 14, 3, '#3a2a1c');
+  glow(ctx, 492, 82, 58, 'rgba(255,220,130,0.55)');
+  fillRR(ctx, 478, 66, 28, 30, 3, '#ffd968');
+  ctx.fillStyle = '#3a2a1c';
+  ctx.fillRect(489, 66, 5, 30);
+  poly(ctx, [[472, 66], [512, 66], [492, 44]], '#8a3b2e');
+  // Light beam sweeping the water.
   ctx.save();
-  ctx.translate(502, 136);
-  ctx.rotate(beam);
-  const g = ctx.createLinearGradient(0, 0, -300, 0);
-  g.addColorStop(0, 'rgba(255,233,176,0.5)');
-  g.addColorStop(1, 'rgba(255,233,176,0)');
-  ctx.fillStyle = g;
-  poly(ctx, [[-8, -7], [-300, -44], [-300, 40], [-8, 7]], 'rgba(255,233,176,0.0)');
-  ctx.fill();
+  ctx.globalAlpha = 0.16;
+  poly(ctx, [[478, 80], [180, 150], [190, 196], [478, 92]], '#ffe9a8');
   ctx.restore();
-  fillRR(ctx, 486, 120, 32, 28, 4, '#ffd95e');
-  fillRR(ctx, 486, 120, 32, 28, 4, 'rgba(255,255,255,0.25)');
-  line(ctx, 502, 120, 502, 148, '#2b2135', 3);
-  poly(ctx, [[480, 120], [524, 120], [502, 96]], '#2b2135');
-  circ(ctx, 502, 94, 5, '#d64541');
-  // Keeper's cottage.
-  fillRR(ctx, 540, 322, 52, 36, 4, '#fdf6e9');
-  poly(ctx, [[534, 324], [598, 324], [566, 300]], '#8e4585');
-  fillRR(ctx, 558, 336, 15, 22, 3, '#5d3a20');
-  fillRR(ctx, 544, 332, 11, 11, 2, '#ffd95e');
+  fillRR(ctx, 484, 292, 16, 28, 6, '#3a2a1c');
+  circle(ctx, 492, 232, 7, '#3e5a6b');
+  circle(ctx, 492, 272, 7, '#3e5a6b');
 }
 
-function drawBoats(ctx, variant, t) {
-  const bob = Math.sin(t * 1.3) * 3;
-  const bob2 = Math.sin(t * 1.3 + 2.1) * 2.4;
-  // Big sailboat, left of the sun path.
-  ctx.save();
-  ctx.translate(0, bob);
-  line(ctx, 196, 238, 196, 392, '#4a3525', 6);
-  poly(ctx, [[204, 246], [204, 368], [272, 368]], '#fdf6e9');
-  poly(ctx, [[188, 258], [188, 368], [128, 368]], '#f7ead2');
-  // Difference: the coral star on the mainsail.
-  if (variant === 0) star(ctx, 222, 322, 19, '#e4572e');
-  line(ctx, 196, 238, 272, 368, 'rgba(60,40,30,0.55)', 2);
-  line(ctx, 196, 238, 128, 368, 'rgba(60,40,30,0.55)', 2);
-  poly(ctx, [[196, 238], [224, 246], [196, 256]], '#f2a541');
-  poly(ctx, [[112, 392], [288, 392], [262, 424], [140, 424]], '#1f7a72');
-  poly(ctx, [[112, 392], [288, 392], [280, 404], [122, 404]], '#e4572e');
-  circ(ctx, 176, 410, 7, '#fdf6e9');
-  circ(ctx, 208, 410, 7, '#fdf6e9');
-  circ(ctx, 240, 410, 7, '#fdf6e9');
-  ctx.restore();
-  ell(ctx, 200, 432 + bob * 0.4, 86, 7, 'rgba(255,255,255,0.28)');
-  // Little boat with the flag. Difference: coral becomes teal.
-  ctx.save();
-  ctx.translate(0, bob2);
-  line(ctx, 392, 252, 392, 384, '#4a3525', 5);
-  poly(ctx, [[399, 268], [399, 366], [448, 366]], '#f7ead2');
-  poly(ctx, [[385, 282], [385, 366], [344, 366]], '#fdf6e9');
-  poly(ctx, [[392, 252], [420, 260], [392, 270]], variant === 0 ? '#e4572e' : '#1f7a72');
-  poly(ctx, [[330, 384], [462, 384], [440, 410], [352, 410]], '#8e4585');
-  poly(ctx, [[330, 384], [462, 384], [454, 395], [338, 395]], '#f2a541');
-  circ(ctx, 396, 398, 6, '#fdf6e9');
-  ctx.restore();
-  ell(ctx, 396, 418 + bob2 * 0.4, 62, 6, 'rgba(255,255,255,0.25)');
-  // A rowing boat far off, silhouette only.
-  poly(ctx, [[52, 356], [118, 356], [104, 370], [64, 370]], '#3a2c4e');
-  line(ctx, 84, 356, 84, 336, '#3a2c4e', 4);
-  circ(ctx, 84, 330, 7, '#3a2c4e');
-}
-
-function drawDock(ctx, variant, t) {
-  // Foreground dock planks.
-  grad(ctx, 0, 486, 604, 58, '#6e4a2f', '#54371f');
-  for (let i = 0; i < 10; i++) line(ctx, i * 68, 486, i * 68 - 14, 544, 'rgba(40,24,12,0.5)', 3);
-  line(ctx, 0, 486, 604, 486, '#8a5f3a', 5);
-  // Posts with a string of lanterns between them.
-  const posts = [56, 196, 332, 468, 560];
-  for (const x of posts) {
-    fillRR(ctx, x - 7, 428, 14, 66, 5, '#4a3525');
-    circ(ctx, x, 426, 9, '#5d4330');
+export function draw(ctx, twin) {
+  // Dusk sky, low sun, first stars.
+  vgrad(ctx, 0, 0, 580, 300, [[0, '#3e4a7a'], [0.45, '#8a5a7a'], [0.78, '#e08a5a'], [1, '#f4b96b']]);
+  glow(ctx, 250, 292, 120, 'rgba(255,180,90,0.6)');
+  circle(ctx, 250, 296, 34, '#ffb45e');
+  const starPts = [[60, 40], [140, 66], [210, 30], [300, 52], [380, 36], [440, 70], [96, 110], [520, 34]];
+  for (const [x, y] of starPts) star(ctx, x, y, 4, 'rgba(255,246,220,0.85)', 4);
+  ellipse(ctx, 120, 128, 70, 14, 'rgba(90,60,90,0.45)');
+  ellipse(ctx, 400, 118, 84, 16, 'rgba(90,60,90,0.4)');
+  ellipse(ctx, 268, 168, 60, 12, 'rgba(120,70,90,0.35)');
+  // Gulls; the twin has one extra.
+  gull(ctx, 150, 96, 20, '#2e2a3a');
+  gull(ctx, 222, 70, 15, '#2e2a3a');
+  gull(ctx, 428, 150, 17, '#2e2a3a');
+  if (twin) gull(ctx, 330, 92, 19, '#2e2a3a');
+  // Distant headland and sea.
+  poly(ctx, [[0, 300], [90, 262], [190, 292], [260, 300]], '#4a4460');
+  vgrad(ctx, 0, 296, 580, 164, [[0, '#7a6a8a'], [0.25, '#4a5a7e'], [1, '#2e3e5e']]);
+  for (let i = 0; i < 26; i++) {
+    const y = 312 + (i % 6) * 24;
+    const x = 24 + ((i * 67) % 520);
+    line(ctx, x, y, x + 26 + (i % 3) * 12, y, 'rgba(255,200,140,0.35)', 2.5);
   }
-  for (let s = 0; s < posts.length - 1; s++) {
-    const x1 = posts[s];
-    const x2 = posts[s + 1];
-    ctx.strokeStyle = 'rgba(30,20,40,0.8)';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(x1, 432);
-    ctx.quadraticCurveTo((x1 + x2) / 2, 462, x2, 432);
-    ctx.stroke();
-    for (let i = 1; i <= 3; i++) {
-      const f = i / 4;
-      const lx = x1 + (x2 - x1) * f;
-      const ly = 432 + Math.sin(f * Math.PI) * 22;
-      lantern(ctx, lx, ly + 8, true, t + i);
+  // Sun path glitter.
+  for (let i = 0; i < 10; i++) {
+    const y = 306 + i * 15;
+    const w = 18 + i * 7;
+    line(ctx, 250 - w / 2 + ((i * 13) % 17) - 8, y, 250 + w / 2, y, 'rgba(255,190,100,0.55)', 3);
+  }
+  lighthouse(ctx, twin);
+  // Boats: the starred sail and a flag that changes colour.
+  boat(ctx, 172, 330, 1.05, '#8a4a3a', '#fdf6e3', twin, true);
+  boat(ctx, 392, 316, 0.82, '#3e5a6b', '#f2e4c8', twin, false);
+  line(ctx, 392, 232, 392, 204, '#4a3423', 3.5);
+  poly(ctx, [[392, 228], [392, 206], [418, 214]], twin ? '#3f9e4d' : '#c63a2e');
+  // Reflections shimmering under the hulls.
+  for (const [rx, rw] of [[172, 90], [392, 70], [300, 50]]) {
+    for (let i = 0; i < 3; i++) {
+      line(ctx, rx - rw / 2 + i * 12, 362 + i * 12, rx + rw / 2 - i * 10, 362 + i * 12,
+        'rgba(255,200,140,0.28)', 3);
     }
   }
-  // The post lanterns. Difference: the middle one is dark.
-  posts.forEach((x, i) => {
-    const lit = !(variant === 1 && i === 2);
-    lantern(ctx, x, 448, lit, t + i * 1.3);
-  });
-  // Crates and a barrel waiting on the dock.
-  fillRR(ctx, 84, 448, 44, 38, 4, '#a06a3c');
-  line(ctx, 84, 448, 128, 486, '#7a4a2b', 3);
-  line(ctx, 128, 448, 84, 486, '#7a4a2b', 3);
-  fillRR(ctx, 96, 416, 36, 32, 4, '#b07a4a');
-  line(ctx, 96, 416, 132, 448, '#7a4a2b', 3);
-  line(ctx, 132, 416, 96, 448, '#7a4a2b', 3);
-  ell(ctx, 512, 470, 22, 26, '#7a4a2b');
-  ell(ctx, 512, 448, 20, 7, '#96683f');
-  line(ctx, 491, 458, 533, 458, '#4a3525', 4);
-  line(ctx, 491, 480, 533, 480, '#4a3525', 4);
-  // Coiled rope.
-  ctx.strokeStyle = '#d9b380';
+  boat(ctx, 300, 392, 0.6, '#5d4a6b', '#e8dcc2', twin, false);
+  // Dock in the foreground with crates, barrels and lanterns.
+  ctx.fillStyle = '#5d4230';
+  ctx.fillRect(0, 402, 420, 58);
+  for (let i = 0; i < 8; i++) line(ctx, i * 56, 402, i * 56, 460, 'rgba(40,26,16,0.45)', 3);
+  line(ctx, 0, 402, 420, 402, '#7d5a3e', 4);
+  fillRR(ctx, 150, 362, 44, 40, 3, '#8a6544');
+  line(ctx, 150, 362, 194, 402, '#6e4a2f', 3);
+  line(ctx, 194, 362, 150, 402, '#6e4a2f', 3);
+  fillRR(ctx, 196, 374, 36, 28, 3, '#7d5636');
+  ellipse(ctx, 268, 402, 20, 6, '#4a3423');
+  fillRR(ctx, 248, 356, 40, 46, 12, '#7a4a2f');
+  ctx.fillStyle = '#5d3822';
+  ctx.fillRect(248, 368, 40, 5);
+  ctx.fillRect(248, 388, 40, 5);
+  // Coiled rope and a bucket.
+  ctx.strokeStyle = '#c9a86a';
   ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(252, 508, 30, 11, 0, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(252, 506, 19, 7, 0, 0, Math.PI * 2); ctx.stroke();
-  // A cat watching the boats, tail tip flicking.
-  shadow(ctx, 420, 520, 34, 7, 0.25);
-  ell(ctx, 418, 502, 24, 17, '#2b2135');
-  circ(ctx, 438, 488, 13, '#2b2135');
-  poly(ctx, [[429, 479], [432, 466], [438, 477]], '#2b2135');
-  poly(ctx, [[441, 477], [448, 466], [450, 479]], '#2b2135');
-  const flick = Math.sin(t * 2.2) * 5;
-  ctx.strokeStyle = '#2b2135';
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(396, 508);
-  ctx.quadraticCurveTo(376, 496, 380 + flick, 474);
-  ctx.stroke();
-}
-
-function lantern(ctx, x, y, lit, t) {
-  if (lit) circ(ctx, x, y, 17 + Math.sin(t * 3) * 1.6, 'rgba(255,205,110,0.30)');
-  fillRR(ctx, x - 8, y - 11, 16, 22, 6, lit ? '#ffd95e' : '#5a5468');
-  line(ctx, x - 8, y - 4, x + 8, y - 4, lit ? '#e08a3c' : '#403a4c', 2);
-  line(ctx, x - 8, y + 4, x + 8, y + 4, lit ? '#e08a3c' : '#403a4c', 2);
-  fillRR(ctx, x - 5, y - 15, 10, 5, 2, '#2b2135');
+  ctx.beginPath(); ctx.arc(340, 424, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(340, 424, 13, 0, Math.PI * 2); ctx.stroke();
+  poly(ctx, [[36, 402], [64, 402], [59, 432], [41, 432]], '#7a8a92');
+  lantern(ctx, 96, 330, !twin);   // twin lantern is dark
+  lantern(ctx, 330, 344, true);
+  line(ctx, 96, 402, 96, 300, '#3a2a1c', 6);
+  line(ctx, 330, 402, 330, 314, '#3a2a1c', 6);
+  speckle(ctx, 580, 460, 777, 420, '#1c2438', 0.06);
+  vignette(ctx, 580, 460, 0.18);
 }

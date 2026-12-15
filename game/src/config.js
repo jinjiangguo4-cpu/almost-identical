@@ -1,61 +1,56 @@
-// Almost Identical — tuning and level table.
-// One canvas, two panels: every scene is drawn twice into the same
-// 604x544 scene space, once as the original and once with its differences.
+// Almost Identical — shared layout, palette and tuning constants.
+// One canvas, two panels: every scene is painted into a 580x460 panel
+// twice, the second time with a handful of quiet changes.
 
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
-export const SCENE_W = 604;
-export const SCENE_H = 544;
-export const PANEL_Y = 92;
-export const PANEL_LEFT_X = 24;
-export const PANEL_RIGHT_X = 652;
 
-export const RULES = {
-  findScore: 100,          // base points for one difference
-  streakWindowMs: 9000,    // find again inside this window to grow the streak
-  streakStep: 25,          // extra points per streak level, capped below
-  streakCap: 4,
-  misclickSeconds: 5,      // time penalty for a wrong click
-  misclickScore: 25,
-  hintScoreCost: 100,
-  hintSecondsCost: 8,
-  hintsPerLevel: 3,
-  hintRingMs: 2600,
-  timeBonusPerSecond: 4,   // points for each second left when a scene clears
-  lensZoom: 2.1,
-  lensRadius: 92,
-  foundRingPad: 9,         // how far the green ring sits outside a difference
-  recentFindMs: 650,       // a fresh ring pops from small to full size
-};
+export const PANEL_W = 580;
+export const PANEL_H = 460;
+export const PANEL_Y = 148;
+export const PANEL_X = [36, 664]; // left picture, right picture
 
-// Difficulty rises by scene: more differences, less time, tighter click
-// tolerance, and differences that hide in pattern and count rather than
-// in plain sight.
-export const LEVELS = [
-  { id: 'nook',    name: 'The Reading Nook',    place: 'Scene 1 · warm-up',   seconds: 120, tolerance: 30 },
-  { id: 'harbor',  name: 'Harbor at Dusk',      place: 'Scene 2 · easy',      seconds: 115, tolerance: 28 },
-  { id: 'garden',  name: 'The Garden Party',    place: 'Scene 3 · gentle',    seconds: 110, tolerance: 27 },
-  { id: 'bakery',  name: 'The Bakery Counter',  place: 'Scene 4 · tricky',    seconds: 105, tolerance: 26 },
-  { id: 'camp',    name: 'Mountain Camp Night', place: 'Scene 5 · hard',      seconds: 100, tolerance: 25 },
-  { id: 'clocks',  name: "The Clockmaker's Wall", place: 'Scene 6 · expert',  seconds: 95,  tolerance: 24 },
+export const CLICK_PAD = 16;      // extra tolerance around a difference
+export const MISS_SECONDS = 5;    // misclick time penalty
+export const MISS_POINTS = 25;    // misclick score penalty
+export const HINT_SECONDS = 8;    // hint time penalty
+export const HINT_POINTS = 100;   // hint score penalty
+export const HINTS_PER_SCENE = 3;
+export const FIND_POINTS = 100;
+export const STREAK_WINDOW = 6;   // seconds to keep a streak alive
+export const LENS_ZOOM = 2.1;
+export const LENS_RADIUS = 92;
+export const URGENT_SECONDS = 15; // timer turns red and pulses below this
+
+export const INK = '#2b2118';
+export const PAPER = '#f7ecd9';
+export const PAPER_DARK = '#e9d9bc';
+export const ACCENT = '#c65b39';
+export const GOLD = '#d9a441';
+export const FOUND_GREEN = '#3f9e4d';
+export const HINT_AMBER = '#e08a1e';
+export const MISS_RED = '#c63a2e';
+
+export const FONT_DISPLAY = 'Georgia, "Times New Roman", serif';
+export const FONT_UI = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+
+// Scene order is the difficulty ramp: fewer, kinder differences first.
+export const SCENE_META = [
+  { id: 'nook',   title: 'The Reading Nook',      seconds: 120, blurb: 'Tea, a cat, and a clock that lies.' },
+  { id: 'harbor', title: 'Harbor at Dusk',        seconds: 115, blurb: 'Lanterns, gulls and one striped tower.' },
+  { id: 'garden', title: 'The Garden Party',      seconds: 110, blurb: 'Bunting, balloons and a cherry thief.' },
+  { id: 'bakery', title: 'The Bakery Counter',    seconds: 105, blurb: 'Warm loaves and a mouse in the flour.' },
+  { id: 'camp',   title: 'Mountain Camp Night',   seconds: 100, blurb: 'Fireflies, an owl and a thin moon.' },
+  { id: 'clocks', title: "The Clockmaker's Wall", seconds: 95,  blurb: 'Seven clocks, none of them agreeing.' },
 ];
 
-export const PALETTE = {
-  ink: '#2b2135',
-  paper: '#fdf6e9',
-  cream: '#f7ead2',
-  teal: '#1f7a72',
-  tealDark: '#14554f',
-  coral: '#e4572e',
-  amber: '#f2a541',
-  plum: '#4a2c5a',
-  good: '#2e9e5b',
-  bad: '#d64541',
-};
+export function clamp(v, lo, hi) {
+  return v < lo ? lo : v > hi ? hi : v;
+}
 
-export function starsFor({ secondsLeft, secondsTotal, mistakes, hintsUsed }) {
-  let stars = 1;
-  if (mistakes <= 3 && hintsUsed <= 1) stars = 2;
-  if (mistakes <= 1 && hintsUsed === 0 && secondsLeft >= secondsTotal * 0.25) stars = 3;
-  return stars;
+export function formatClock(totalSeconds) {
+  const s = Math.max(0, Math.ceil(totalSeconds));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m + ':' + String(r).padStart(2, '0');
 }

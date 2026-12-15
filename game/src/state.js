@@ -1,255 +1,208 @@
-// Game state and rules: screens, the clock, scoring, streaks, hints,
-// and the saved trail of stars that unlocks one scene after another.
-import { LEVELS, RULES, starsFor } from './config.js';
-import { nook } from './scene-nook.js';
-import { harbor } from './scene-harbor.js';
-import { garden } from './scene-garden.js';
-import { bakery } from './scene-bakery.js';
-import { camp } from './scene-camp.js';
-import { clocks } from './scene-clocks.js';
+// Game state and rules: screens, scoring, streaks, hints, progress.
+// Rendering reads this state; input mutates it through these helpers.
 
-export const SCENES = [nook, harbor, garden, bakery, camp, clocks];
+import {
+  SCENE_META, HINTS_PER_SCENE, MISS_SECONDS, MISS_POINTS,
+  HINT_SECONDS, HINT_POINTS, FIND_POINTS, STREAK_WINDOW, CLICK_PAD,
+} from './config.js';
+import * as nook from './scene-nook.js';
+import * as harbor from './scene-harbor.js';
+import * as garden from './scene-garden.js';
+import * as bakery from './scene-bakery.js';
+import * as camp from './scene-camp.js';
+import * as clocks from './scene-clocks.js';
+
+export const SCENES = [nook, harbor, garden, bakery, camp, clocks].map((mod, i) => ({
+  ...SCENE_META[i],
+  diffs: mod.DIFFS,
+  draw: mod.draw,
+}));
+
 const SAVE_KEY = 'almost-identical-progress-v1';
 
 export function loadProgress() {
+  const fresh = { unlocked: 1, stars: {}, best: {} };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        unlocked: Math.min(LEVELS.length, Math.max(1, parsed.unlocked || 1)),
-        stars: parsed.stars || {},
-        best: parsed.best || {},
-      };
-    }
-  } catch { /* private mode or no storage: play without saving */ }
-  return { unlocked: 1, stars: {}, best: {} };
+    if (!raw) return fresh;
+    const parsed = JSON.parse(raw);
+    return {
+      unlocked: Math.min(SCENES.length, Math.max(1, parsed.unlocked || 1)),
+      stars: parsed.stars || {},
+      best: parsed.best || {},
+    };
+  } catch (err) {
+    return fresh; // hosted copies may block storage; play on regardless
+  }
 }
 
 export function saveProgress(progress) {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
-  } catch { /* saving is a courtesy, never a requirement */ }
+  } catch (err) {
+    // Progress simply will not persist here; the game still plays.
+  }
 }
 
-export function newGame() {
+export function newState() {
   return {
-    screen: 'menu', // menu | playing | paused | cleared | failed
-    levelIndex: 0,
+    screen: 'menu',          // menu | play | cleared | failed
+    paused: false,
+    frozen: false,           // screenshot staging holds the clock
+    sceneIndex: 0,
     found: new Set(),
-    foundAt: {},       // diff index -> when it was found, for the ring pop
-    clearedAt: 0,
-    secondsLeft: 0,
+    timeLeft: 0,
     score: 0,
-    totalScore: 0,
     mistakes: 0,
-    hintsLeft: RULES.hintsPerLevel,
+    hintsLeft: HINTS_PER_SCENE,
     hintsUsed: 0,
+    hintIndex: -1,
+    hintUntil: 0,
     streak: 0,
     lastFindAt: -Infinity,
-    hint: null,        // { index, until }
-    marks: [],         // misclick X marks { x, y, panel, at }
-    pops: [],          // floating score text { x, y, panel, text, at, color }
-    sparks: [],        // find particles
+    elapsed: 0,
+    missMark: null,          // {panel, x, y, until}
+    shakeUntil: 0,
+    shakePanel: -1,
+    popups: [],              // floating score labels
+    lensOn: false,
+    mouse: { x: 640, y: 360 },
+    muted: false,
+    summary: null,
+    progress: loadProgress(),
+    hoverCard: -1,
     message: '',
     messageUntil: 0,
-    startedAt: 0,
-    elapsedBeforePause: 0,
-    result: null,      // filled on clear/fail
-    lens: false,
-    mouse: { x: -100, y: -100, panel: -1 },
-    progress: loadProgress(),
   };
 }
 
-export function levelOf(game) {
-  return LEVELS[game.levelIndex];
+export function startScene(state, index) {
+  const scene = SCENES[index];
+  state.sceneIndex = index;
+  state.screen = 'play';
+  state.paused = false;
+  state.found = new Set();
+  state.timeLeft = scene.seconds;
+  state.score = 0;
+  state.mistakes = 0;
+  state.hintsLeft = HINTS_PER_SCENE;
+  state.hintsUsed = 0;
+  state.hintIndex = -1;
+  state.streak = 0;
+  state.lastFindAt = -Infinity;
+  state.elapsed = 0;
+  state.missMark = null;
+  state.popups = [];
+  state.summary = null;
+  state.message = 'Find ' + scene.diffs.length + ' differences';
+  state.messageUntil = 2.2;
 }
 
-export function sceneOf(game) {
-  return SCENES[game.levelIndex];
+export function remaining(state) {
+  return SCENES[state.sceneIndex].diffs.length - state.found.size;
 }
 
-export function startLevel(game, index, now) {
-  game.levelIndex = index;
-  game.screen = 'playing';
-  game.found = new Set();
-  game.foundAt = {};
-  game.clearedAt = 0;
-  game.secondsLeft = LEVELS[index].seconds;
-  game.score = 0;
-  game.mistakes = 0;
-  game.hintsLeft = RULES.hintsPerLevel;
-  game.hintsUsed = 0;
-  game.streak = 0;
-  game.lastFindAt = -Infinity;
-  game.hint = null;
-  game.marks = [];
-  game.pops = [];
-  game.sparks = [];
-  game.result = null;
-  game.startedAt = now;
-  game.elapsedBeforePause = 0;
-  say(game, `${LEVELS[index].name} — find ${SCENES[index].diffs.length} differences`, now, 3200);
-}
-
-export function say(game, text, now, ms = 2400) {
-  game.message = text;
-  game.messageUntil = now + ms;
-}
-
-export function remaining(game) {
-  return sceneOf(game).diffs.length - game.found.size;
-}
-
-// A click in scene coordinates on either panel. Returns what happened so
-// the caller can play the right sound: 'found' | 'miss' | 'already' | null.
-export function clickScene(game, x, y, panel, now) {
-  if (game.screen !== 'playing') return null;
-  const diffs = sceneOf(game).diffs;
-  const tolerance = levelOf(game).tolerance;
-  let nearest = -1;
-  let nearestDist = Infinity;
-  diffs.forEach((d, i) => {
+// Returns 'found' | 'miss' | 'ignored' so input can play the right sound.
+export function clickPanel(state, panel, x, y) {
+  if (state.screen !== 'play' || state.paused) return 'ignored';
+  const diffs = SCENES[state.sceneIndex].diffs;
+  for (let i = 0; i < diffs.length; i++) {
+    if (state.found.has(i)) continue;
+    const d = diffs[i];
     const dist = Math.hypot(x - d.x, y - d.y);
-    if (dist < nearestDist) {
-      nearestDist = dist;
-      nearest = i;
+    if (dist <= d.r + CLICK_PAD) {
+      state.found.add(i);
+      if (state.hintIndex === i) state.hintIndex = -1;
+      const chained = state.elapsed - state.lastFindAt <= STREAK_WINDOW;
+      state.streak = chained ? Math.min(4, state.streak + 1) : 1;
+      state.lastFindAt = state.elapsed;
+      const points = FIND_POINTS * state.streak;
+      state.score += points;
+      state.popups.push({
+        panel, x: d.x, y: d.y - d.r - 8,
+        text: '+' + points + (state.streak > 1 ? '  x' + state.streak : ''),
+        born: state.elapsed,
+      });
+      if (remaining(state) === 0) clearScene(state);
+      return 'found';
     }
-  });
-  const reach = Math.max(diffs[nearest].r, tolerance);
-  if (nearestDist <= reach) {
-    if (game.found.has(nearest)) return 'already';
-    return registerFind(game, nearest, panel, now);
   }
-  return registerMiss(game, x, y, panel, now);
-}
-
-function registerFind(game, index, panel, now) {
-  game.found.add(index);
-  game.foundAt[index] = now;
-  game.streak = now - game.lastFindAt <= RULES.streakWindowMs ? game.streak + 1 : 0;
-  game.lastFindAt = now;
-  const bonus = Math.min(game.streak, RULES.streakCap) * RULES.streakStep;
-  const points = RULES.findScore + bonus;
-  game.score += points;
-  const d = sceneOf(game).diffs[index];
-  game.pops.push({
-    x: d.x, y: d.y - d.r - 8, panel,
-    text: bonus > 0 ? `+${points} streak x${game.streak + 1}` : `+${points}`,
-    at: now, color: '#2e9e5b',
-  });
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    game.sparks.push({
-      x: d.x, y: d.y, panel,
-      vx: Math.cos(a) * (46 + (i % 4) * 16),
-      vy: Math.sin(a) * (46 + (i % 3) * 18) - 26,
-      at: now, hue: i % 3,
-    });
-  }
-  if (game.hint && game.hint.index === index) game.hint = null;
-  const left = remaining(game);
-  if (left === 0) {
-    clearLevel(game, now);
-    return 'cleared';
-  }
-  say(game, left === 1 ? 'One more to find…' : `${left} to find`, now, 1800);
-  return 'found';
-}
-
-function registerMiss(game, x, y, panel, now) {
-  game.mistakes += 1;
-  game.streak = 0;
-  game.secondsLeft = Math.max(0, game.secondsLeft - RULES.misclickSeconds);
-  game.score = Math.max(0, game.score - RULES.misclickScore);
-  game.marks.push({ x, y, panel, at: now });
-  game.pops.push({ x, y: y - 22, panel, text: `-${RULES.misclickSeconds}s`, at: now, color: '#d64541' });
-  say(game, `Not there — ${RULES.misclickSeconds} seconds gone`, now, 1800);
-  if (game.secondsLeft <= 0) failLevel(game, now);
+  state.mistakes += 1;
+  state.streak = 0;
+  state.score = Math.max(0, state.score - MISS_POINTS);
+  state.timeLeft = Math.max(0, state.timeLeft - MISS_SECONDS);
+  state.missMark = { panel, x, y, until: state.elapsed + 0.7 };
+  state.shakePanel = panel;
+  state.shakeUntil = state.elapsed + 0.35;
+  state.popups.push({ panel, x, y: y - 18, text: '-' + MISS_SECONDS + 's', born: state.elapsed, bad: true });
+  if (state.timeLeft <= 0) failScene(state);
   return 'miss';
 }
 
-// Spend a hint: an amber ring pulses around one unfound difference on
-// both panels. Costs points and time, so it is a real decision late on.
-export function useHint(game, now) {
-  if (game.screen !== 'playing') return null;
-  if (game.hintsLeft <= 0) {
-    say(game, 'No hints left in this scene', now, 1800);
-    return 'none';
-  }
-  const unfound = sceneOf(game).diffs
-    .map((d, i) => i)
-    .filter((i) => !game.found.has(i));
-  if (unfound.length === 0) return null;
-  const index = unfound[Math.floor(Math.random() * unfound.length)];
-  game.hintsLeft -= 1;
-  game.hintsUsed += 1;
-  game.score = Math.max(0, game.score - RULES.hintScoreCost);
-  game.secondsLeft = Math.max(1, game.secondsLeft - RULES.hintSecondsCost);
-  game.hint = { index, until: now + RULES.hintRingMs };
-  say(game, `Hint spent: -${RULES.hintScoreCost} pts, -${RULES.hintSecondsCost}s`, now, 2200);
-  return 'hint';
+export function useHint(state) {
+  if (state.screen !== 'play' || state.paused) return false;
+  if (state.hintsLeft <= 0 || remaining(state) === 0) return false;
+  const diffs = SCENES[state.sceneIndex].diffs;
+  const open = diffs.map((d, i) => i).filter((i) => !state.found.has(i));
+  state.hintIndex = open[Math.floor(Math.random() * open.length)];
+  state.hintUntil = state.elapsed + 2.6;
+  state.hintsLeft -= 1;
+  state.hintsUsed += 1;
+  state.score = Math.max(0, state.score - HINT_POINTS);
+  state.timeLeft = Math.max(0, state.timeLeft - HINT_SECONDS);
+  if (state.timeLeft <= 0) failScene(state);
+  return true;
 }
 
-export function tickClock(game, dtSeconds, now) {
-  if (game.screen !== 'playing') return null;
-  const before = Math.ceil(game.secondsLeft);
-  game.secondsLeft -= dtSeconds;
-  const after = Math.ceil(game.secondsLeft);
-  if (game.secondsLeft <= 0) {
-    game.secondsLeft = 0;
-    failLevel(game, now);
-    return 'timeout';
-  }
-  if (after !== before && after <= 5) return 'tick';
-  return null;
+export function starsFor(state) {
+  const scene = SCENES[state.sceneIndex];
+  const frac = state.timeLeft / scene.seconds;
+  if (frac >= 0.45 && state.mistakes <= 2) return 3;
+  if (frac >= 0.2) return 2;
+  return 1;
 }
 
-function clearLevel(game, now) {
-  const level = levelOf(game);
-  const timeBonus = Math.round(game.secondsLeft) * RULES.timeBonusPerSecond;
-  game.score += timeBonus;
-  const stars = starsFor({
-    secondsLeft: game.secondsLeft,
-    secondsTotal: level.seconds,
-    mistakes: game.mistakes,
-    hintsUsed: game.hintsUsed,
-  });
-  game.result = {
-    cleared: true,
-    stars,
+export function clearScene(state) {
+  const timeBonus = Math.round(state.timeLeft) * 4;
+  state.score += timeBonus;
+  const stars = starsFor(state);
+  state.screen = 'cleared';
+  state.summary = {
+    timeLeft: state.timeLeft,
     timeBonus,
-    secondsUsed: Math.round(level.seconds - game.secondsLeft),
-    score: game.score,
-    mistakes: game.mistakes,
-    hintsUsed: game.hintsUsed,
+    mistakes: state.mistakes,
+    hintsUsed: state.hintsUsed,
+    score: state.score,
+    stars,
   };
-  game.screen = 'cleared';
-  game.clearedAt = now;
-  const id = level.id;
-  game.progress.stars[id] = Math.max(game.progress.stars[id] || 0, stars);
-  game.progress.best[id] = Math.max(game.progress.best[id] || 0, game.score);
-  game.progress.unlocked = Math.max(game.progress.unlocked, Math.min(LEVELS.length, game.levelIndex + 2));
-  saveProgress(game.progress);
-  say(game, 'Scene cleared', now, 3000);
+  const id = SCENES[state.sceneIndex].id;
+  state.progress.stars[id] = Math.max(state.progress.stars[id] || 0, stars);
+  state.progress.best[id] = Math.max(state.progress.best[id] || 0, state.score);
+  state.progress.unlocked = Math.max(
+    state.progress.unlocked,
+    Math.min(SCENES.length, state.sceneIndex + 2),
+  );
+  saveProgress(state.progress);
 }
 
-function failLevel(game, now) {
-  game.result = {
-    cleared: false,
-    stars: 0,
-    timeBonus: 0,
-    secondsUsed: levelOf(game).seconds,
-    score: game.score,
-    mistakes: game.mistakes,
-    hintsUsed: game.hintsUsed,
-    missed: sceneOf(game).diffs.filter((d, i) => !game.found.has(i)).map((d) => d.label),
+export function failScene(state) {
+  if (state.screen !== 'play') return;
+  state.screen = 'failed';
+  state.timeLeft = 0;
+  const diffs = SCENES[state.sceneIndex].diffs;
+  state.summary = {
+    missed: diffs.filter((d, i) => !state.found.has(i)).map((d) => d.label),
+    foundCount: state.found.size,
+    total: diffs.length,
+    score: state.score,
   };
-  game.screen = 'failed';
-  say(game, 'Out of time', now, 3000);
 }
 
-export function totalStars(game) {
-  return Object.values(game.progress.stars).reduce((a, b) => a + b, 0);
+export function tick(state, dt) {
+  if (state.screen !== 'play' || state.paused || state.frozen) return;
+  state.elapsed += dt;
+  state.timeLeft -= dt;
+  if (state.hintIndex >= 0 && state.elapsed > state.hintUntil) state.hintIndex = -1;
+  state.popups = state.popups.filter((p) => state.elapsed - p.born < 1.1);
+  if (state.timeLeft <= 0) failScene(state);
 }
